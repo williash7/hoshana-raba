@@ -106,6 +106,7 @@ button:focus-visible,a:focus-visible{outline:calc(2px*var(--k)) solid var(--gold
 .empty h2{font-family:var(--serif);font-size:calc(26px*var(--k));margin:0 0 calc(8px*var(--k))}
 .empty p{color:var(--textmuted);font-size:calc(15px*var(--k));line-height:1.55}
 .empty .btn{display:block;width:100%;margin-top:calc(12px*var(--k));border:0;border-radius:calc(14px*var(--k));padding:calc(14px*var(--k));font-size:calc(17px*var(--k));font-weight:700;text-decoration:none;text-align:center}
+.empty .btn[hidden]{display:none}
 .empty .b1{background:var(--night);color:var(--gold)}
 .empty .b2{background:var(--gold);color:#241c08}
 .empty .b3{background:transparent;border:calc(1px*var(--k)) solid var(--rule)!important;color:var(--textmuted)}
@@ -161,8 +162,47 @@ import * as DM from './dm.js?v=1e37d471';
 const $=id=>document.getElementById(id), root=document.documentElement;
 computeK(); applyTheme();
 const HOME=lsGet('home-v1',{});
-const URLS={il:'https://dvarmalchus.com/Download/89B74D85-0F4D-4CDB-8A92-CDCBC9093387.pdf', dia:'https://dvarmalchus.com/Download/94F5A87D-F7BB-4F96-8253-47B5FB3A5F47.pdf'};
-const dlUrl=HOME.diaspora?URLS.dia:URLS.il;
+// The source publishes ahead of time; match the Sunday of the actual Israeli study week.
+const officialArchive='https://dvarmalchus.com/Download.aspx';
+const diasporaArchive='https://dvarmalchus.org/dvar-malchus/';
+const feed='https://raw.githubusercontent.com/williash7/hoshana-raba/main/dvar-weekly.json';
+function israelWeek(now=new Date()){
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now).map(p=>[p.type,p.value]));
+  const date=new Date(Date.UTC(+parts.year,+parts.month-1,+parts.day));
+  date.setUTCDate(date.getUTCDate()-date.getUTCDay());
+  return date.toISOString().slice(0,10);
+}
+async function fetchIssues(url,cache){
+  const r=await fetch(url,{cache,signal:AbortSignal.timeout(6500)});
+  if(!r.ok) throw new Error(String(r.status));
+  const {issues}=await r.json();
+  if(!Array.isArray(issues)) throw new Error('Invalid catalog');
+  const valid=issues.filter(e=>e && /^\d{4}-\d{2}-\d{2}$/.test(e.start)
+    && typeof e.title==='string' && e.title.length<=100
+    && /^https:\/\/dvarmalchus\.com\/Download\/[0-9a-f-]{36}\.pdf$/i.test(e.url));
+  if(!valid.length) throw new Error('Empty catalog');
+  return valid.sort((a,b)=>a.start.localeCompare(b.start));
+}
+async function renderWeekly(box){
+  const status=box.querySelector('[data-weekly-status]');
+  const open=box.querySelector('[data-weekly-open]');
+  const previous=box.querySelector('[data-weekly-previous]');
+  if(HOME.diaspora){
+    status.textContent='למהדורת חו״ל, בחר את חוברת השבוע בארכיון הרשמי.';
+    return;
+  }
+  const week=israelWeek();
+  let issues=await fetchIssues(feed,'no-store').catch(()=>[]);
+  if(!issues.some(e=>e.start===week)){
+    const local=await fetchIssues('./dvar-weekly.json','no-cache').catch(()=>[]);
+    issues=[...new Map([...local,...issues].map(e=>[e.start,e])).values()];
+  }
+  const current=issues.find(e=>e.start===week);
+  const last=issues.filter(e=>e.start<week).sort((a,b)=>b.start.localeCompare(a.start))[0];
+  status.textContent=current?'חוברת השבוע: '+current.title:issues.length?'עדיין לא נמצא קישור מאומת לחוברת של השבוע. אפשר לבדוק באתר הרשמי.':'לא ניתן לבדוק את החוברת כעת. אפשר לבדוק באתר הרשמי.';
+  if(current){ open.href=current.url; open.hidden=false; }
+  else if(last){ previous.href=last.url; previous.textContent='חוברת קודמת: '+last.title; previous.hidden=false; }
+}
 const Q=new URLSearchParams(location.search);
 let V=Object.assign({subj:'chumash',zoom:1.6,pos:{}},lsGet('dm-view-v1',{}));
 if(Q.get('s')) V.subj=Q.get('s');
@@ -173,20 +213,29 @@ let wpm=getWpm();
 function save(){ lsSet('dm-view-v1',V); }
 
 /* ---------- empty state / loading ---------- */
-function emptyState(msg){ ready=false; $('doc').className=''; $('doc').innerHTML='<div class="empty"><h2>חוברת דבר מלכות</h2>'+(msg?'<p style="color:#c0705e">'+msg+'</p>':'')+
-  '<p>כדי ללמוד מהחוברת לפי הימים, טוענים פעם בשבוע את קובץ החוברת. הקובץ נשמר רק בטלפון שלך.</p>'+
-  '<ol><li>לחץ "הורדת החוברת" – הקובץ יורד לטלפון.</li><li>חזור לכאן ולחץ "בחירת הקובץ שהורד".</li></ol>'+
-  '<a class="btn b1" href="'+dlUrl+'" target="_blank" rel="noopener">⬇ הורדת החוברת מאתר דבר מלכות</a>'+
-  '<button class="btn b2" id="pick">בחירת הקובץ שהורד</button>'+
-  '<button class="btn b3" id="auto">ניסיון טעינה ישירה מהאתר</button><div class="prog" id="prog" hidden><i></i></div></div>';
-  $('pick').onclick=()=>$('file').click(); $('auto').onclick=autoLoad; $('subjTabs').innerHTML=''; $('dayTabs').innerHTML=''; $('week').textContent=''; update(); }
+function emptyState(msg){
+  setPlaying(false); ready=false; if(io) io.disconnect();
+  const doc=$('doc'); doc.className=''; doc.innerHTML='<div class="empty"><h2>חוברת דבר מלכות השבועית</h2>'+
+    '<p id="weekly-status" role="status" data-weekly-status>בודק את חוברת השבוע…</p>'+
+    '<a class="btn b1" data-weekly-open hidden target="_blank" rel="noopener">פתיחת החוברת השבועית (PDF)</a>'+
+    '<a class="btn b3" data-weekly-previous hidden target="_blank" rel="noopener"></a>'+
+    '<a class="btn b3" href="'+(HOME.diaspora?diasporaArchive:officialArchive)+'" target="_blank" rel="noopener">כל החוברות באתר הרשמי</a>'+
+    '<p>לקריאה באפליקציה לפי יום ונושא, הורד את ה־PDF ופתח אותו כאן. העותק נשמר רק במכשיר שלך.</p>'+
+    '<button class="btn b2" id="pick">בחירת קובץ PDF</button>'+
+    (META?'<button class="btn b3" id="saved">חזרה לחוברת השמורה במכשיר</button>':'')+
+    '<div class="prog" id="prog" hidden><i></i></div></div>';
+  if(msg){ const error=document.createElement('p'); error.textContent=msg; error.setAttribute('role','alert'); doc.firstElementChild.prepend(error); }
+  $('pick').onclick=()=>$('file').click();
+  if($('saved')) $('saved').onclick=()=>afterLoad(false);
+  $('subjTabs').innerHTML=''; $('dayTabs').innerHTML=''; $('bookTabs').hidden=true; $('week').textContent='';
+  $('line').style.display='none'; $('shade').style.display='none'; update();
+  renderWeekly(doc.firstElementChild).catch(()=>{ const status=$('weekly-status'); if(status) status.textContent='לא ניתן לבדוק כרגע. אפשר לפתוח את האתר הרשמי.'; });
+}
 async function ingest(buf,name){ const pr=$('prog'); if(pr){ pr.hidden=false; }
   try{ META=await DM.importFile(buf,name,f=>{ const i=document.querySelector('#prog i'); if(i) i.style.width=Math.round(f*100)+'%'; }); IDX=META.index; afterLoad(true); }
   catch(e){ emptyState('לא הצלחתי לקרוא את הקובץ: '+String(e.message||e).replace(/[<>&]/g,'')); } }
 $('file').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; $('doc').innerHTML='<div class="empty"><h2>מעבד את החוברת…</h2><p>זה לוקח כחצי דקה בפעם הראשונה בכל שבוע.</p><div class="prog" id="prog"><i></i></div></div>'; ingest(await f.arrayBuffer(), f.name); };
-async function autoLoad(){ try{ toast('מנסה להוריד…'); const buf=await DM.tryDownload(dlUrl); $('doc').innerHTML='<div class="empty"><h2>מעבד את החוברת…</h2><div class="prog" id="prog"><i></i></div></div>'; ingest(buf,'dvar-malchus.pdf'); }
-  catch(e){ toast('האתר לא מאפשר טעינה ישירה – השתמש בהורדה ובחירת הקובץ'); } }
-$('more').onclick=()=>{ if(confirm('לטעון חוברת חדשה? החוברות הקודמות יישארו בארכיון עד שתסיים ללמוד אותן.')) emptyState(''); };
+$('more').onclick=()=>emptyState('');
 
 function afterLoad(fresh){
   TODAYDAY=META.wk===wkId()?new Date().getDay():-1; bookTabs();
@@ -276,7 +325,7 @@ addEventListener('resize',()=>{ if(!ready) return; const p=curPos; computeK(); s
 
 window._dv=()=>({TODAYDAY,DAY,subj:V.subj,n:B.length,TOTAL,IDX});
 (async()=>{ $('doc').innerHTML='<div class="empty"><h2>טוען את החוברת…</h2><div class="prog" id="prog"><i></i></div></div>'; try{ META=await DM.loadStored(f=>{ const i=document.querySelector('#prog i'); if(i) i.style.width=Math.round(f*100)+'%'; }); }catch(e){}
-  if(!META){ emptyState(''); return; } IDX=META.index; afterLoad(false); })();
+  if(META) IDX=META.index; if(!META || META.wk!==wkId()){ emptyState(''); return; } afterLoad(false); })();
 </script>
 <script src="hdr.js?v=1e37d471"></script>
 <script>collapsibleTop({ids:['cur','pct','left']});</script>
