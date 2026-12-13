@@ -639,7 +639,7 @@ function renderAdd(box,L){ const inP=new Set(L.rows.map(r=>r.u.id)); const open=
   const more=open.filter(u=>u.g===2||u.g===3); const extra=open.filter(u=>u.g===4);
   if(more.length||extra.length){ const g=grp('more','לימוד נוסף',more.length+extra.length); more.forEach(u=>arow(g,u));
     if(extra.length){ const sd=document.createElement('details'); sd.className='sub'; sd.innerHTML='<summary>עוד מהחוברת <small>('+extra.length+')</small></summary>'; keepOpen('more:x',sd); g.appendChild(sd); extra.forEach(u=>arow(sd,u)); } }
-  if(!(DMX&&DMX.day>=0)) box.insertAdjacentHTML('beforeend','<div class="note" style="margin:.4rem .2rem">רמב״ם נלקח מספריא. לשאר החוברת – <a href="dvar.html" style="color:var(--gold)">טען את חוברת השבוע</a>.</div>');
+  if(!(DMX&&DMX.day>=0)) box.insertAdjacentHTML('beforeend','<div class="note" style="margin:.4rem .2rem">רמב״ם נלקח מספריא. לשאר החוברת – <a href="dvar.html" style="color:var(--gold)">פתח את חוברת השבוע</a>.</div>');
   // done today (with undo)
   const dn=L.all.filter(u=>(u.g===0||u.korb)&&u.f>=1); const kd=korbSaid()&&minchaTime();
   if(dn.length||kd){ const g=grp('done','✓ נלמד היום',dn.length+(kd?1:0)); dn.forEach(u=>{ const r=arow(g,u,'נלמד ✓'); const c=r.querySelector('.cb'); c.outerHTML='<span class="cb" style="background:var(--ok);border-color:var(--ok);display:grid;place-items:center">'+CHK+'</span>'; const nm=r.querySelector('.nm'); nm.onclick=()=>sheet(u.name,[['▶ לפתוח שוב',()=>openOne(u)],['↺ לבטל את הסימון',()=>{ resetLesson(u.id); dirty(); renderView(); }]]); });
@@ -711,7 +711,7 @@ function info(k){
   if(k==='chas'){ const P2=chasParsha(), cd=chasDay(); if(!P2) return {what:'—',pct:null};
     if(H.chasMode==='free') return {what:P2.bookHe+' · פרשת '+P2.he+' · לימוד חופשי לאורך השבוע', pct:cd.f};
     const rel=cd.target>cd.base?Math.min(1,(cd.f-cd.base)/(cd.target-cd.base)):1; return {what:P2.bookHe+' · פרשת '+P2.he+' · חלק היום · השבוע '+Math.round(cd.f*100)+'%', pct:rel}; }
-  if(k==='dvar'){ if(!DMI) return {what:DMSTATE||'טען את חוברת השבוע', pct:null}; return {what:'יום '+WEEKDAYS[DMI.day]+' · '+Object.keys(DMI.subjects).length+' שיעורים בחוברת', pct:null}; }
+  if(k==='dvar'){ if(!DMI) return {what:DMSTATE||'פתח את חוברת השבוע', pct:null}; return {what:'יום '+WEEKDAYS[DMI.day]+' · '+Object.keys(DMI.subjects).length+' שיעורים בחוברת', pct:null}; }
   if(k==='shnayim'&&!shnayimTime()){ const pw=isoDate(new Date(weekStart(CURWK).getTime()-7*864e5)), sat=dateIn(pw,6), R=shnayimRefs(0,sat); let n=0,t=0; for(let i=0;i<8;i++){ if(i===7&&!haftFor(sat)) continue; t++; if(wkFrac('shm:'+i+'@'+pw)>=1) n++; } return {what:(R?'פרשת '+R.he+' · ':'')+'מהשבוע שעבר – להשלים', pct:t?n/t:0, pi:{n,t,u:'חלקים'}}; }
   if(k==='shnayim'){ const R=shnayimRefs(0,today); let n=0; for(let i=0;i<8;i++) if(wkFrac('shm:'+i)>=1) n++; return {what:(R?'פרשת '+R.he+' · ':'')+'מליל שישי ועד שבת · כולל הפטרה', pct:n/8, pi:{n,t:8,u:'חלקים'}}; }
   if(k==='korbanot') return {what:'פרשת התמיד, הקטורת ופיטום הקטורת – לפני אשרי', pct:korbSaid()?1:getProgress('korbanot',isoDate(today))};
@@ -728,7 +728,7 @@ function renderLearn(){ const box=$('v-learn'); box.innerHTML=''; const all=unit
   list.forEach(k=>{ const i=info(k), d=document.createElement('div'); d.className='card'+(i.pct>=1?' done':'');
     d.innerHTML='<h2></h2><div class="what"></div>'+progLine(i)+'<div class="btns"></div>'; d.querySelector('h2').textContent=MODS[k].name; d.querySelector('.what').textContent=i.what||'';
     const bt=d.querySelector('.btns'); const B=(t,cls,fn,href)=>{ const b=document.createElement(href?'a':'button'); b.className='b'+(cls?' '+cls:''); b.textContent=t; if(href) b.href=href; else { b.type='button'; b.onclick=fn; } bt.appendChild(b); return b; };
-    if(k==='dvar') B(DMI?'פתח את החוברת':'טען את חוברת השבוע','main',null,'dvar.html');
+    if(k==='dvar') B(DMI?'פתח את החוברת':'פתח את חוברת השבוע','main',null,'dvar.html');
     else B(i.pct>=1?'לקרוא שוב':i.pct>0?'המשך ▶':'התחל ▶','main',null,hrefOf(k));
     // make-up for this subject
     const sk=subjKey(k); if(sk){ const Lk=all.filter(u=>u.g===1&&u.f<1&&mkKey(u)===sk).sort(byDay), wkL=Lk.filter(u=>u.cur);
@@ -1100,8 +1100,8 @@ function renderSettings(){ const box=$('v-settings'); box.innerHTML='';
 /* ---------- start ---------- */
 showView();
 setInterval(()=>{ if(document.visibilityState==='visible'&&VIEW==='today'&&(P.until||P.free)){ dirty(); renderView(); } },30000);
-import('./dm.js?v=1e37d471').then(async DM=>{ const m=await DM.loadStored(); if(!m){ DMSTATE='טען את חוברת השבוע'; dirty(); renderView(); return; }
-  const dd=m.wk===CURWK?today.getDay():-1; DMI=DM.todayInfo(m.index, hebOf(today).label, dd); if(!DMI) DMSTATE='החוברת הטעונה אינה של השבוע – טען חדשה'; DMX={DM,index:m.index,day:dd,byWk:{}}; try{ (await DM.loadAll()).forEach(b=>{ DMX.byWk[b.wk]=b.index; }); }catch(e){}
+import('./dm.js?v=1e37d471').then(async DM=>{ const m=await DM.loadStored(); if(!m){ DMSTATE='פתח את חוברת השבוע'; dirty(); renderView(); return; }
+  const dd=m.wk===CURWK?today.getDay():-1; DMI=DM.todayInfo(m.index, hebOf(today).label, dd); if(!DMI) DMSTATE='החוברת השמורה אינה של השבוע'; DMX={DM,index:m.index,day:dd,byWk:{}}; try{ (await DM.loadAll()).forEach(b=>{ DMX.byWk[b.wk]=b.index; }); }catch(e){}
   dirty(); cleanArchive(units()); renderView(); }).catch(()=>{}).finally(()=>{ if(GO){ go('today'); const b=$('go'); if(!b.disabled) b.click(); } });
 // count words of this week's Chumash / Tanya in the background for accurate estimates
 (async()=>{ for(let d=WD;d>=0;d--){ const dt=dateOf(d), iso=isoDate(dt); for(const k of ['chumash','tanya']){ const id=(k==='chumash'?'chu:':'tan:')+d;
