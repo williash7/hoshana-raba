@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#181b2b">
+<meta name="theme-color" content="#f7f4ed">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>שיעור יומי</title>
@@ -22,8 +22,6 @@
   --rashiF:"Noto Rashi Hebrew","Frank Ruhl Libre",serif;
   --fs:calc(23px*var(--k)); --pw:calc(600px*var(--k));
 }
-:root[data-theme="dark"]{ --pagebg:#0f0e0b; --paper:#16140f; --text:#e6dcc6; --textmuted:#a39370; --rule:#4a4130; --rashi:#cfc3a8; }
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --pagebg:#0f0e0b; --paper:#16140f; --text:#e6dcc6; --textmuted:#a39370; --rule:#4a4130; --rashi:#cfc3a8; } }
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;background:var(--pagebg);font-family:var(--ui);color:var(--ink);-webkit-tap-highlight-color:transparent}
 button,a{font:inherit;color:inherit;cursor:pointer}
@@ -70,10 +68,6 @@ button:focus-visible,a:focus-visible{outline:calc(2px*var(--k)) solid var(--gold
 .t.end a{display:inline-block;margin-top:calc(14px*var(--k));text-decoration:none;background:var(--night);color:var(--gold);font-weight:700;border-radius:calc(12px*var(--k));padding:calc(10px*var(--k)) calc(18px*var(--k));font-size:calc(15px*var(--k))}
 .src{font-family:var(--ui);font-size:calc(12px*var(--k));color:var(--textmuted);text-align:center;padding:calc(10px*var(--k)) 0 0}
 
-.shade{position:fixed;left:0;right:0;z-index:5;pointer-events:none;background:linear-gradient(to bottom, rgba(24,27,43,0), rgba(24,27,43,.18))}
-.line{position:fixed;left:0;right:0;z-index:6;height:0;pointer-events:none}
-.line::before{content:"";position:absolute;left:0;right:0;top:-1px;border-top:calc(2px*var(--k)) solid var(--gold);opacity:.85}
-.line .tab{position:absolute;right:0;top:-12px;background:var(--gold);color:#241c08;font-size:calc(12px*var(--k));font-weight:700;padding:calc(2px*var(--k)) calc(9px*var(--k)) calc(2px*var(--k)) calc(8px*var(--k));border-radius:0 0 0 calc(10px*var(--k))}
 
 .dock{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--night);padding:calc(8px*var(--k)) calc(12px*var(--k)) calc(env(safe-area-inset-bottom,calc(0px*var(--k))) + calc(8px*var(--k)));box-shadow:0 -1px 0 #0006}
 .dock-in{max-width:calc(760px*var(--k));margin:0 auto;display:flex;align-items:center;gap:calc(10px*var(--k))}
@@ -94,8 +88,9 @@ button:focus-visible,a:focus-visible{outline:calc(2px*var(--k)) solid var(--gold
 .t.ps p{font-family:"Noto Serif Hebrew",var(--serif)}
 .t.ps .v{font-family:var(--ui)}
 </style>
+<link rel="stylesheet" href="reader-theme.css?v=1">
 </head>
-<body>
+<body class="reader reader-study">
 <header class="top" id="top">
   <div class="row1">
     <div class="day">
@@ -113,8 +108,6 @@ button:focus-visible,a:focus-visible{outline:calc(2px*var(--k)) solid var(--gold
   <div class="bar"><div class="fill" id="fill"></div></div>
   <div class="eta"><span id="left"></span><span id="pct"></span></div>
 </header>
-<div class="shade" id="shade"></div>
-<div class="line" id="line"><span class="tab">כאן</span></div>
 <main id="scroller"><div id="doc"></div></main>
 <nav class="dock" id="dock">
   <div class="dock-in">
@@ -208,10 +201,10 @@ async function load(){ loadSeq++; setPlaying(false); ready=false;
 let curPos=0;
 let PXW=0;   // typical pixels per word of the text – headings never scroll much faster than text
 function measure(){ tops=B.map(b=>b.el.offsetTop); hts=B.map(b=>b.el.offsetHeight); { const r=B.map((b,k)=>b.w>=4&&hts[k]>0?hts[k]/b.w:0).filter(Boolean).sort((a,b)=>a-b); PXW=r.length?r[r.length>>1]:0; }
-  const t=$('top').offsetHeight, b=$('dock').offsetHeight; // the text starts at the reading line, so you begin from the very first word
-  root.style.setProperty('--dockH',b+'px'); $('scroller').style.paddingTop=Math.round(lineY())+'px'; tops=B.map(x=>x.el.offsetTop); hts=B.map(x=>x.el.offsetHeight); placeLine(); }
-function lineY(){ const t=$('top').offsetHeight,b=$('dock').offsetHeight; return t+(innerHeight-t-b)*0.28; }
-function placeLine(){ const y=lineY(),t=$('top').offsetHeight; $('line').style.top=y+'px'; $('shade').style.top=t+'px'; $('shade').style.height=Math.max(0,y-t)+'px'; }
+  root.style.setProperty('--dockH',($('dock').offsetHeight+6)+'px');
+  root.style.setProperty('--reading-edge',lineY()+'px');
+  $('scroller').style.paddingTop=lineY()+'px'; tops=B.map(x=>x.el.offsetTop); hts=B.map(x=>x.el.offsetHeight); }
+function lineY(){ return $('top').offsetHeight+16; }
 function idxY(y){ let lo=0,hi=B.length-1; while(lo<hi){const m=(lo+hi+1)>>1; if(tops[m]<=y) lo=m; else hi=m-1;} return lo; }
 function idxP(p){ let lo=0,hi=B.length-1; while(lo<hi){const m=(lo+hi+1)>>1; if(B[m].cum<=p) lo=m; else hi=m-1;} return lo; }
 function posFromScroll(){ if(!B.length) return 0; const y=scrollY+lineY(), i=idxY(y), f=Math.max(0,Math.min(1,(y-tops[i])/(hts[i]||1))); return Math.min(TOTAL,B[i].cum+f*B[i].w); }
@@ -244,6 +237,9 @@ function update(){ if(!ready){ $('fill').style.width='0%'; $('left').textContent
   const p=curPos, done=Math.min(1,p/TOTAL); $('fill').style.width=(done*100)+'%';
   let cur=MARK[0]; MARK.forEach(x=>{ if(B[x.i].cum<=p+0.3) cur=x; }); $('cur').textContent=cur?(MOD==='chumash'&&!/^פרשת/.test(cur.label)?'פסוק '+cur.label:cur.label):'';
   const left=Math.max(0,TOTAL-p);
+  for(const block of B){
+    if(block.el.matches('.ps,.par,.head')) block.el.classList.toggle('read-done',left<3||block.cum+block.w<=p);
+  }
   $('left').innerHTML = left<3 ? '<b>✓ סיימת להיום</b>' : 'נשאר כ־<b>'+Math.max(1,Math.round(left/wpm()))+' דק׳</b> · תסיים ב־<b>'+clockIn(left/wpm())+'</b>';
   const U=MARK.filter(x=>!/^פרשת|^קרבנות$|^תניא$/.test(x.label)), un=U.filter(x=>B[x.i].cum+B[x.i].w<=p+0.5).length, ut=U.length, unit=MOD==='chumash'?'פסוקים':MOD==='tanya'?'קטעים':'חלקים';
   $('pct').textContent=progTxt(left<3?1:done,left<3?ut:un,ut,unit);

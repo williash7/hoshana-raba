@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#181b2b">
+<meta name="theme-color" content="#f7f4ed">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>לימוד ברצף</title>
@@ -22,8 +22,6 @@
   --rashiF:"Noto Rashi Hebrew","Frank Ruhl Libre",serif;
   --fs:calc(23px*var(--k)); --pw:calc(600px*var(--k));
 }
-:root[data-theme="dark"]{ --pagebg:#0f0e0b; --paper:#16140f; --text:#e6dcc6; --textmuted:#a39370; --rule:#4a4130; --rashi:#cfc3a8; }
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --pagebg:#0f0e0b; --paper:#16140f; --text:#e6dcc6; --textmuted:#a39370; --rule:#4a4130; --rashi:#cfc3a8; } }
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;background:var(--pagebg);font-family:var(--ui);color:var(--ink);-webkit-tap-highlight-color:transparent}
 button,a{font:inherit;color:inherit;cursor:pointer}
@@ -97,10 +95,6 @@ button:focus-visible,a:focus-visible{outline:calc(2px*var(--k)) solid var(--gold
 .t.end a{display:inline-block;margin-top:calc(14px*var(--k));text-decoration:none;background:var(--night);color:var(--gold);font-weight:700;border-radius:calc(12px*var(--k));padding:calc(10px*var(--k)) calc(18px*var(--k));font-size:calc(15px*var(--k))}
 .src{font-family:var(--ui);font-size:calc(12px*var(--k));color:var(--textmuted);text-align:center;padding:calc(10px*var(--k)) 0 0}
 
-.shade{position:fixed;left:0;right:0;z-index:5;pointer-events:none;background:linear-gradient(to bottom, rgba(24,27,43,0), rgba(24,27,43,.18))}
-.line{position:fixed;left:0;right:0;z-index:6;height:0;pointer-events:none}
-.line::before{content:"";position:absolute;left:0;right:0;top:-1px;border-top:calc(2px*var(--k)) solid var(--gold);opacity:.85}
-.line .tab{position:absolute;right:0;top:-12px;background:var(--gold);color:#241c08;font-size:calc(12px*var(--k));font-weight:700;padding:calc(2px*var(--k)) calc(9px*var(--k)) calc(2px*var(--k)) calc(8px*var(--k));border-radius:0 0 0 calc(10px*var(--k))}
 
 .dock{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--night);padding:calc(8px*var(--k)) calc(12px*var(--k)) calc(env(safe-area-inset-bottom,calc(0px*var(--k))) + calc(8px*var(--k)));box-shadow:0 -1px 0 #0006}
 .dock-in{max-width:calc(760px*var(--k));margin:0 auto;display:flex;align-items:center;gap:calc(10px*var(--k))}
@@ -192,7 +186,6 @@ button:focus-visible,a:focus-visible{outline:calc(2px*var(--k)) solid var(--gold
 .dock-tools .ctl.stack{font-size:11px;gap:1px}
 .dock-tools .ctl.stack b{font-size:16px}
 .dock-tools .srcBtn{font-size:11px!important}
-.dock-tools .dock-sync{border-color:var(--gold);color:var(--gold)}
 .dock-tools .dock-home svg{flex:none}
 @media (max-width:360px){.dock{padding-left:7px;padding-right:7px}.dock-primary,.dock-tools{gap:5px}.dock-primary #fitBtn{width:61px;min-width:61px}.dock-tools .ctl{font-size:13px}}
 
@@ -206,8 +199,9 @@ button:focus-visible,a:focus-visible{outline:calc(2px*var(--k)) solid var(--gold
 .dock.compact .dock-primary .play svg{width:20px;height:20px}
 .dock.compact .dock-toggle{align-self:center;min-height:38px;padding:5px 14px;border-color:var(--gold);color:var(--gold)}
 </style>
+<link rel="stylesheet" href="reader-theme.css?v=1">
 </head>
-<body>
+<body class="reader reader-session">
 <header class="top" id="top">
   <div class="row1" id="row1">
     <div style="min-width:0">
@@ -223,8 +217,6 @@ button:focus-visible,a:focus-visible{outline:calc(2px*var(--k)) solid var(--gold
   <div class="mini" id="mini"></div>
   <button class="hdrTgl" id="hdrTgl" aria-label="צמצום / הרחבה של שורת המצב">⌃</button>
 </header>
-<div class="shade" id="shade"></div>
-<div class="line" id="line"><span class="tab">כאן</span></div>
 <main id="scroller"><div id="doc"></div></main>
 <button class="backBtn" id="backBtn" hidden>↓ חזרה למקום שהגעת</button>
 <div class="nav" id="nav" hidden><div class="navIn"><div class="navHd"><b>הקטעים בלימוד הזה</b><button id="navX" aria-label="סגור">✕</button></div><p class="navHint">לחץ על קטע כדי לעבור אליו. כל קטע זוכר איפה עצרת.</p><div id="navList"></div></div></div>
@@ -244,7 +236,6 @@ button:focus-visible,a:focus-visible{outline:calc(2px*var(--k)) solid var(--gold
       <button class="ctl srcBtn" id="srcBtn" hidden></button>
       <button class="ctl stack" id="rashiBtn" hidden><b>רש״י</b><span id="rashiLbl">מוצג</span></button>
       <button class="ctl" id="font" aria-label="גודל אותיות">א</button>
-      <a class="ctl stack dock-sync" href="index.html?syncSeder=1" aria-label="סנכרון ההתקדמות עם סדר היום" title="סנכרון עם סדר היום"><b>↩</b><span>סנכרון</span></a>
       <a class="ctl stack dock-home" href="./" aria-label="מסך הבית"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>בית</span></a>
     </div>
   </div>
@@ -439,10 +430,11 @@ function updateLiveGoal(){
 let PXW=0;   // typical pixels per word of the text – headings never scroll much faster than text
 const blockTop=el=>{ const d=el.closest('details.tzibbur-group'); return d&&!d.open?d.offsetTop:el.offsetTop; }, blockHeight=el=>{ const d=el.closest('details.tzibbur-group'); return d&&!d.open?0:el.offsetHeight; };
 function measure(){ tops=B.map(b=>blockTop(b.el)); hts=B.map(b=>blockHeight(b.el)); { const r=B.map((b,k)=>b.w>=4&&hts[k]>0?hts[k]/b.w:0).filter(Boolean).sort((a,b)=>a-b); PXW=r.length?r[r.length>>1]:0; }
-  const t=$('top').offsetHeight, b=$('dock').offsetHeight; // the text starts at the reading line, so you begin from the very first word
-  root.style.setProperty('--dockH',b+'px'); $('scroller').style.paddingTop=Math.round(lineY())+'px'; tops=B.map(x=>blockTop(x.el)); hts=B.map(x=>blockHeight(x.el)); placeLine(); }
-function lineY(){ const t=$('top').offsetHeight,b=$('dock').offsetHeight; return t+(innerHeight-t-b)*0.28; }
-function placeLine(){ const y=lineY(),t=$('top').offsetHeight; $('line').style.top=y+'px'; $('shade').style.top=t+'px'; $('shade').style.height=Math.max(0,y-t)+'px'; }
+  root.style.setProperty('--dockH',($('dock').offsetHeight+6)+'px');
+  root.style.setProperty('--reading-edge',lineY()+'px');
+  $('scroller').style.paddingTop=lineY()+'px'; tops=B.map(x=>blockTop(x.el)); hts=B.map(x=>blockHeight(x.el)); }
+// The reading position is measured just below the header without a visible marker.
+function lineY(){ return $('top').offsetHeight+24; }
 function idxY(y){ let lo=0,hi=B.length-1; while(lo<hi){const m=(lo+hi+1)>>1; if(tops[m]<=y) lo=m; else hi=m-1;} return lo; }
 function idxP(p){ let lo=0,hi=B.length-1; while(lo<hi){const m=(lo+hi+1)>>1; if(B[m].cum<=p) lo=m; else hi=m-1;} return lo; }
 function posFromScroll(){ if(!B.length) return 0; const y=scrollY+lineY(), i=idxY(y), f=Math.max(0,Math.min(1,(y-tops[i])/(hts[i]||1))); return Math.min(TOTAL,B[i].cum+f*B[i].w); }
@@ -475,6 +467,17 @@ setInterval(replan,5000);
 const PP={}; let prevPos=0;
 const inPart=(x,p)=>p>=x.a-1&&p<x.z+0.5;
 function posFor(x,p){ return inPart(x,p)?p:(PP[x.p]!=null?PP[x.p]:x.rsC); }
+function shadeReadPart(part, position, complete){
+  const end=Math.max(position,PP[part.p]||0);
+  if(part.shadedEnd===end&&part.shadedComplete===complete) return;
+  part.shadedEnd=end; part.shadedComplete=complete;
+  B[part.start].el.classList.toggle('read-done',complete);
+  for(let i=part.start+1;i<part.end;i++){
+    const block=B[i];
+    if(!block.el.matches('.ps,.par,.head,.dmsl')) continue;
+    block.el.classList.toggle('read-done',complete||block.cum+block.w<=end);
+  }
+}
 // reading on (scrolling, auto-scroll) fills every piece you pass; a jump only marks where you landed
 // reading on into a piece you already read part of (or all of) → continue where you stopped there
 let skipping=false;
@@ -609,7 +612,8 @@ function update(){ const lm=leftMs(); if(FREE){ $('clock').textContent='--:--'; 
   const box=$('parts'), keepX=box.scrollLeft; box.innerHTML=''; const OV={}; let nowEl=null; let ovDone=0, ovN=0, ovD=0, ovT=0;
   PB.forEach(x=>{ const i=document.createElement('i'); const px=posFor(x,p), q=Math.max(0,Math.min(x.z-x.a,px-x.a)), fr=q/Math.max(1,x.z-x.a); const uf=x.err?0:Math.min(1,q/x.W);
     const whole=x.G==null||x.S+x.G>=x.W-2, v=fr>=0.98&&whole?1:uf; const dn=!x.err&&v>=0.98; const cn=x.ends?Math.min(x.ut,x.ends.filter(e=>e<=px+0.5).length):0; if(!x.err&&x.p!=='mincha'){ ovN++; ovT+=x.z-x.a; ovD+=dn?x.z-x.a:Math.max(q,x.rsC-x.a); if(dn) ovDone++; if(x.ut){ const k=x.un||''; OV[k]=OV[k]||[0,0]; OV[k][0]+=dn?x.ut:Math.max(cn,x.us); OV[k][1]+=x.ut; } }
-    // the row on top: only what's still ahead – not what's done, not what dropped for lack of time – each with its time
+    if(!x.err&&x.p!=='mincha') shadeReadPart(x,px,dn||(x.p==='korb'?getProgress('korbanot',isoDate(today)):wkFrac(x.p))>=1);
+    // the row on top: only what's still ahead - not what's done, not what dropped for lack of time - each with its time
     const isNow=p>=x.a-1&&p<x.z, out=!isNow&&(dn||(!x.err&&x.p!=='mincha'&&x.p!=='korb'&&(/^tp:/.test(x.p)?tpFrac(x.p):wkFrac(x.p))>=1)||DROP.has(x.p)||(!FREE&&!OPEN&&x.a-1>=GOAL-1&&GOAL<TOTAL-2));
     if(!out){ const rw=x.err?0:Math.max(0,x.z-Math.max(px,x.rsC)), mn=rw/wpm; i.innerHTML=escH(NAMES[x.p])+(isNow&&x.ut?' '+Math.max(cn,x.us)+'/'+x.ut:'')+(x.err?'':' <small>· '+(mn<1?'פחות מדקה':fmtMin(mn))+'</small>');
       i.className=dn?'done':(isNow?'now':''); if(!x.err&&!inPart(x,p)) i.onclick=()=>jumpTo(x.p); box.appendChild(i); if(isNow) nowEl=i; }
