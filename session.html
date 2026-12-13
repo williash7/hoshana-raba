@@ -467,15 +467,20 @@ setInterval(replan,5000);
 const PP={}; let prevPos=0;
 const inPart=(x,p)=>p>=x.a-1&&p<x.z+0.5;
 function posFor(x,p){ return inPart(x,p)?p:(PP[x.p]!=null?PP[x.p]:x.rsC); }
-function shadeReadPart(part, position, complete){
+function shadeReadPart(part, position, complete=part.shadedComplete||false){
   const end=Math.max(position,PP[part.p]||0);
-  if(part.shadedEnd===end&&part.shadedComplete===complete) return;
-  part.shadedEnd=end; part.shadedComplete=complete;
-  B[part.start].el.classList.toggle('read-done',complete);
-  for(let i=part.start+1;i<part.end;i++){
+  const first=part.start+1;
+  const previous=part.shadedUntil??first;
+  const next=complete||end>=part.z?part.end:Math.max(first,idxP(end));
+  if(part.shadedComplete!==complete){
+    part.shadedComplete=complete;
+    B[part.start].el.classList.toggle('read-done',complete);
+  }
+  part.shadedUntil=next;
+  for(let i=Math.min(previous,next);i<Math.max(previous,next);i++){
     const block=B[i];
     if(!block.el.matches('.ps,.par,.head,.dmsl')) continue;
-    block.el.classList.toggle('read-done',complete||block.cum+block.w<=end);
+    block.el.classList.toggle('read-done',i<next);
   }
 }
 // reading on (scrolling, auto-scroll) fills every piece you pass; a jump only marks where you landed
@@ -485,8 +490,18 @@ function skipRead(p){ if(skipping) return false; const x=PB.find(y=>!y.err&&inPa
   if(!was||was===x||p-prevPos<=0||p-prevPos>2500) return false; let t=PP[x.p], y=x;
   while(y&&t>=y.z-2){ const nx=PB[PB.indexOf(y)+1]; if(!nx||nx.err) return false; y=nx; t=PP[nx.p]!=null?PP[nx.p]:nx.rsC; }
   if(t<=p+2) return false; PP[was.p]=Math.max(PP[was.p]||was.rsC,was.z); skipping=true; scrollToPos(t); accY=null; prevPos=curPos; skipping=false; toast(y===x?'ממשיכים ב'+NAMES[x.p]+' מהמקום שעצרת':NAMES[x.p]+' כבר נאמר – ממשיכים ב'+NAMES[y.p]); return true; }
-function reach(p){ if(skipRead(p)) p=curPos; const step=p-prevPos; PB.forEach(x=>{ if(x.err) return; if(inPart(x,p)) PP[x.p]=Math.max(PP[x.p]||x.rsC,p);
-  else if(step>0&&step<2500&&x.a-1<=p&&x.z>prevPos&&x.z<=p+0.5) PP[x.p]=Math.max(PP[x.p]||x.rsC,x.z); }); prevPos=p; }
+function reach(p){
+  if(skipRead(p)) p=curPos;
+  const step=p-prevPos;
+  for(const part of PB){
+    if(part.err) continue;
+    const crossed=step>0&&step<2500&&part.z>prevPos&&part.z<=p+0.5;
+    if(!crossed&&!inPart(part,p)) continue;
+    PP[part.p]=Math.max(PP[part.p]||part.rsC,crossed?part.z:p);
+    if(part.p!=='mincha') shadeReadPart(part,PP[part.p]);
+  }
+  prevPos=p;
+}
 function remW(p){ const tgt=p<GOAL-1?GOAL:TOTAL; let r=0; PB.forEach(x=>{ if(x.err) return; r+=Math.max(0,Math.min(x.z,tgt)-(inPart(x,p)?p:Math.max(x.rsC,PP[x.p]||0))); }); return r; }
 // the end of the piece is already on the screen above the bottom bar → you have it in front of you; leaving now counts it as said
 function endOnScreen(x){ const k=x.end-1; if(k<0||!B[k]) return false; const bottom=tops[k]+hts[k]; return bottom<=scrollY+innerHeight-$('dock').offsetHeight+4; }
@@ -511,7 +526,7 @@ if(FREE) $('fitBtn').style.display='none';
 let playing=false,last=0,accY=null,touching=false,wake=null;
 function frame(t){ if(!playing) return; const dt=last?Math.min(0.1,(t-last)/1000):0; last=t;
   if(accY===null||Math.abs(scrollY-accY)>4) accY=scrollY;
-  if(!touching){ const i=idxY(accY+lineY()); const pw=hts[i]/B[i].w; accY+=(PXW?Math.min(pw,PXW*1.5):pw)*wpm/60*dt; scrollTo(0,accY); }
+  if(!touching){ const i=idxY(accY+lineY()); const pw=hts[i]/B[i].w; accY+=(PXW?Math.min(pw,PXW*1.5):pw)*wpm/60*dt; if(Math.round(accY)!==Math.round(scrollY)) scrollTo(0,accY); }
   if(curPos>=TOTAL-2.5 || accY>=document.documentElement.scrollHeight-innerHeight-2){ setPlaying(false); return; }
   requestAnimationFrame(frame); }
 async function setPlaying(v){ playing=v; last=0; accY=null;

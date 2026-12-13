@@ -87,7 +87,14 @@ function clean(html){ const doc=new DOMParser().parseFromString('<div>'+String(h
   return walk(doc.body.firstChild); }
 
 /* per-day progress shared with the home screen */
-function setProgress(mod,key,pct,n,t,u){ const P=lsGet('progress-v1',{}); P[mod]={key,pct:Math.round(pct*100)/100}; if(t){ P[mod].n=n; P[mod].t=t; P[mod].u=u; } lsSet('progress-v1',P); }
+function setProgress(mod,key,pct,n,t,u){
+  const P=lsGet('progress-v1',{}), previous=P[mod];
+  const entry={key,pct:Math.round(pct*100)/100};
+  if(t){ entry.n=n; entry.t=t; entry.u=u; }
+  if(previous&&previous.key===key&&previous.pct===entry.pct&&
+     previous.n===entry.n&&previous.t===entry.t&&previous.u===entry.u) return;
+  P[mod]=entry; lsSet('progress-v1',P);
+}
 function getProgress(mod,key){ const p=lsGet('progress-v1',{})[mod]; return p&&p.key===key?p.pct:0; }
 function getProgressInfo(mod,key){ const p=lsGet('progress-v1',{})[mod]; return p&&p.key===key?p:null; }
 /* "40% · 12/30 פסוקים" */
@@ -141,7 +148,8 @@ function recordStudyCompletion(id,wk,f,was){ try{ const L=studyLedger(), key=id+
 (()=>{ try{ if(localStorage.getItem('fix-tanya-1')) return; const W=lsGet('week-v1',null); if(W&&W.u){ Object.keys(W.u).forEach(k=>{ if(k.startsWith('tan:')) delete W.u[k]; }); lsSet('week-v1',W); }
   const P=lsGet('progress-v1',{}); delete P.tanya; lsSet('progress-v1',P); localStorage.setItem('fix-tanya-1','1'); }catch(e){} })();
 function wkSet(id,f,force){ const [b,w]=splitWk(id); const T=trk(), u=T[w]||{}; f=Math.max(0,Math.min(1,f||0)); if(f>=0.98) f=1; f=Math.round(f*1000)/1000;
-  const was=u[b]||0; if(!force && f<=was) return; if(f) u[b]=f; else delete u[b]; T[w]=u; recordStudyCompletion(b,w,f,was);
+  const was=u[b]||0; if(!force && f<=was) return; if(f) u[b]=f; else delete u[b]; T[w]=u;
+  if(f===1||was===1||force) recordStudyCompletion(b,w,f,was);
   const old=isoDate(new Date(Date.now()-400*864e5)); Object.keys(T).forEach(k=>{ if(k<old) delete T[k]; }); lsSet('track-v2',T); }
 
 /* one answer to "how much of this was learned": the weekly tracker, merged with what the older single-day readers saved
