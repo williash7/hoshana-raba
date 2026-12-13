@@ -1,5 +1,6 @@
-const CACHE='limud-v118';
+const CACHE='limud-v119';
 const CORE=['./','./index.html','./tehillim.html','./hoshana.html','./study.html','./session.html','./dvar.html','./dvar-weekly.json','./track.html','./verse.html','./reader-theme.css?v=1','./dm.js','./pdf.min.mjs','./pdf.worker.min.mjs','./common.js','./hdr.js','./manifest.json','./icon-192.png','./icon-512.png'];
+CORE.push('./rambam-sync.js?v=1');
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('limud-v')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 async function offlineMatch(req){
