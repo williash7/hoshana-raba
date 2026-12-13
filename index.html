@@ -204,6 +204,13 @@ details.sub>summary small{font-weight:400;color:var(--mut)}
 .makeup-lesson{gap:.7rem;align-items:center}
 .makeup-lesson span{flex:1;min-width:0}
 .makeup-lesson small{display:block;color:var(--mut);font-size:.82rem}
+.makeup-tabs,.study-date-nav,.study-tracking-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.makeup-tabs>*{flex:1;text-align:center}
+.study-date-nav{justify-content:space-between}
+.study-date-nav input,.study-tracking-row input,.study-tracking-row select{min-width:0;max-width:100%;font:inherit;background:var(--sf);color:var(--ink);border:1px solid var(--ln);border-radius:.6rem;padding:.4rem}
+.study-tracking-row{display:flex;flex-wrap:wrap;gap:.65rem;margin:.65rem 0}
+.study-tracking-row label{display:grid;gap:.25rem;flex:1;min-width:8rem}
+.makeup-lesson .b{white-space:normal}
 
 /* 2026 dashboard: a quieter, light-first visual system */
 :root{
@@ -331,7 +338,7 @@ nav.tabs a.on{color:#2f78d0;background:#e8eff9}
   <a href="#pray" data-v="pray"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 18.5h18M6 18.5a6 6 0 0 1 12 0M12 4v3M4.9 8.9l2 2M19.1 8.9l-2 2"/></svg>תפילה</a>
   <a href="#progress" data-v="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/></svg>התקדמות</a>
 </nav>
-<script src="common.js?v=ui20261213a"></script>
+<script src="common.js?v=reading1"></script>
 <script src="rambam-sync.js?v=1"></script>
 <script>
 RambamSync.followPairLink();
@@ -444,8 +451,8 @@ function pastWeeks(){ const lim=isoDate(new Date(Date.now()-56*864e5)); const se
     (Array.isArray(forced)?forced:[]).forEach(w=>{ if(/^\d{4}-\d{2}-\d{2}$/.test(w)&&w<CURWK&&w>=lim&&shmOpen(w))set.add(w); });
   } return [...set].sort(); }
 // last week's Shnayim Mikra still not finished (any of the 8 parts, haftarah included)
-function shmOpen(wk){ for(let i=0;i<8;i++){ if(i===7&&!haftFor(dateIn(wk,6))) continue; if(wkFrac('shm:'+i+'@'+wk)<1) return true; } return false; }
-function weekUnits(wk,cur){ const out=[], sfx=cur?'':'@'+wk, ix=cur?(DMX&&DMX.day>=0?DMX.index:null):(DMX&&DMX.byWk&&DMX.byWk[wk])||null;
+function shmOpen(wk){ for(let i=0;i<8;i++){ if(i===7&&!haftFor(dateIn(wk,6))) continue; if(unitFrac('shm:'+i+'@'+wk)<1) return true; } return false; }
+function weekUnits(wk,cur,history=false){ const out=[], sfx=cur?'':'@'+wk, ix=cur?(DMX&&DMX.day>=0?DMX.index:null):(DMX&&DMX.byWk&&DMX.byWk[wk])||null;
   const ok=!!ix, dmW=(s,d)=>DMX.DM.slices(ix,s,d).reduce((a,b)=>a+b.words,0), last=cur?WD:6;
   for(let d=0;d<=last;d++){ const g=cur&&d===WD?0:1, dt=cur?dateOf(d):dateIn(wk,d), iso=isoDate(dt), base={g,d,wk,cur,dt};
     const CH={chumash:()=>{ const w=PR()&&ok?dmW('chumash',d):wcGet('chumash:'+iso); out.push(Object.assign({id:'chu:'+d+sfx,name:'חומש',w:w||900,est:!w},base)); },
@@ -454,11 +461,11 @@ function weekUnits(wk,cur){ const out=[], sfx=cur?'':'@'+wk, ix=cur?(DMX&&DMX.da
     H.order.filter(k=>CH[k]&&H.on[k]).forEach(k=>CH[k]());
     if(ok) H.dm.filter(s=>RAMBAM.includes(s)).forEach(s=>{ const w=dmW(s,d); if(w) out.push(Object.assign({id:'dm:'+s+':'+d+sfx,name:DMNAME[s],w},base)); });
     // no booklet for this week: Rambam (3 chapters / 1 chapter) comes from Sefaria, from the day you started
-    else if(iso>=rambamSince()) H.dm.filter(s=>RMB_TITLE[s]).forEach(s=>{ const w=wcGet('rmb:'+s+':'+iso); out.push(Object.assign({id:'dm:'+s+':'+d+sfx,name:DMNAME[s],w:w||(s==='rambam3'?3800:1300),est:!w},base)); }); }
-  if(!cur&&H.on.shnayim!==0&&(wk===isoDate(new Date(weekStart(CURWK).getTime()-7*864e5))||(lsGet('shnayim-missed-weeks-v1',[])||[]).includes(wk))){ const sat=dateIn(wk,6); if(shnayimRefs(0,sat)) for(let i=0;i<8;i++){ if(i===7&&!haftFor(sat)) continue; const w=wcGet('shm:'+wk+':'+i)||wcGet('shm:'+CURWK+':'+i); out.push({id:'shm:'+i+'@'+wk,g:1,wk,cur,dt:sat,name:'שניים מקרא – '+shmName(i),w:w||(i===7?450:700),est:!w,shm:1}); } }
+    else if(history||iso>=rambamSince()) H.dm.filter(s=>RMB_TITLE[s]).forEach(s=>{ const w=wcGet('rmb:'+s+':'+iso); out.push(Object.assign({id:'dm:'+s+':'+d+sfx,name:DMNAME[s],w:w||(s==='rambam3'?3800:1300),est:!w},base)); }); }
+  if(!cur&&H.on.shnayim!==0&&(history||wk===isoDate(new Date(weekStart(CURWK).getTime()-7*864e5))||(lsGet('shnayim-missed-weeks-v1',[])||[]).includes(wk))){ const sat=dateIn(wk,6); if(shnayimRefs(0,sat)) for(let i=0;i<8;i++){ if(i===7&&!haftFor(sat)) continue; const w=wcGet('shm:'+wk+':'+i)||wcGet('shm:'+CURWK+':'+i); out.push({id:'shm:'+i+'@'+wk,g:1,wk,cur,dt:sat,name:'שניים מקרא – '+shmName(i),w:w||(i===7?450:700),est:!w,shm:1}); } }
   if(cur&&H.on.shnayim!==0&&shnayimTime()){ const R=shnayimRefs(0,today); if(R) for(let i=0;i<8;i++){ if(i===7&&!haftFor(today)) continue; const w=wcGet('shm:'+CURWK+':'+i); out.push({id:'shm:'+i,g:0,wk,cur,dt:today,name:'שניים מקרא – '+shmName(i),w:w||(i===7?450:700),est:!w,shm:1}); } }
   if(ok){ for(let d=0;d<=last;d++) H.dm.filter(s=>!RAMBAM.includes(s)&&!['chumash','tanya','hayomyom'].includes(s)).forEach(s=>{ const w=dmW(s,d); if(w) out.push({id:'dm:'+s+':'+d+sfx,g:2,d,wk,cur,dt:cur?dateOf(d):dateIn(wk,d),name:DMNAME[s],w}); });
-    if(H.dm.includes('hayomyom')){ const w=dmW('hayomyom',cur?DMX.day:0); if(w) out.push({id:'dm:hayomyom'+sfx,g:2,wk,cur,name:'היום יום',w}); }
+    if(history&&H.dm.includes('hayomyom')){for(let d=0;d<=last;d++){const w=dmW('hayomyom',d);if(w)out.push({id:'dm:hayomyom:'+d+sfx,g:2,d,wk,cur,dt:dateIn(wk,d),name:'היום יום',w});}} else if(H.dm.includes('hayomyom')){ const w=dmW('hayomyom',cur?DMX.day:0); if(w) out.push({id:'dm:hayomyom'+sfx,g:2,wk,cur,name:'היום יום',w}); }
     // free time: today's portions of the daily lessons you didn't choose are offered too
     if(cur) Object.keys(ix.subjects).filter(sb=>!H.dm.includes(sb)&&!['chumash','tanya'].includes(sb)&&DMNAME[sb]).forEach(sb=>{ const id=sb==='hayomyom'?'dm:hayomyom':'dm:'+sb+':'+DMX.day, w=dmW(sb,DMX.day); if(w) out.push({id,g:3,d:sb==='hayomyom'?undefined:DMX.day,wk,cur,dt:today,name:DMNAME[sb],w}); });
     (ix.sections||[]).forEach(s=>out.push({id:'sec:'+(s.key!=null?s.key:s.from)+sfx,g:SKIPSEC.test(s.title)||s.words<150?4:3,wk,cur,name:s.title+(s.part?' ('+s.part.replace(/\d+/g,n=>gem(+n))+')':''),w:s.words,sec:1})); }
@@ -466,10 +473,11 @@ function weekUnits(wk,cur){ const out=[], sfx=cur?'':'@'+wk, ix=cur?(DMX&&DMX.da
   if(H.on.chas!==0&&chasParsha(wk)){ const W=wcGet('chas:'+wk)||9000, P=chasParsha(wk);
     if(cur){ const cd=chasDay(); if(H.chasMode!=='free'&&!cd.done) out.push({id:'chas',g:0,wk,cur,dt:today,name:P.bookHe+' – חלק היום',w:W*(cd.target-cd.f),est:!wcGet('chas:'+wk),chasEnd:x=>cd.f+(cd.target-cd.f)*x});
       else if(cd.f<1) out.push({id:'chas',g:H.chasMode==='free'?2:3,wk,cur,dt:today,name:P.bookHe+(H.chasMode==='free'?'':' – המשך השבוע'),w:W,est:!wcGet('chas:'+wk)}); }
-    else if((wk>=chasSince()||(lsGet('chas-missed-weeks-v1',[])||[]).includes(wk))&&wkFrac('chas@'+wk)<1) out.push({id:'chas@'+wk,g:1,wk,cur,name:P.bookHe+' – פרשת '+P.he+' (השלמה)',w:W,est:!wcGet('chas:'+wk)}); }
+    else if(history||((wk>=chasSince()||(lsGet('chas-missed-weeks-v1',[])||[]).includes(wk))&&unitFrac('chas@'+wk)<1)) out.push({id:'chas@'+wk,g:1,wk,cur,name:P.bookHe+' – פרשת '+P.he+' (השלמה)',w:W,est:!wcGet('chas:'+wk)}); }
   if(cur){ try{ for(const k of ['shacharit','mincha','maariv','shema']){ const id='tfl:'+k+':'+tflDate(k).getDay(); out.push({id,g:5,tp:TFLNAME[k],wk,cur,dt:today,name:TFLNAME[k]+' – כולה',w:wcGet('tfl:'+k)||(k==='shacharit'?4500:k==='mincha'?1500:k==='maariv'?1200:900),est:!wcGet('tfl:'+k)}); }
       tpToday().forEach(p=>{ const k=tpKind(p[0]); out.push({id:'tp:'+p[0]+':'+tflDate(k).getDay(),g:5,tp:TFLNAME[k],piece:1,wk,cur,dt:today,name:tpName(p),w:wcGet('tp:'+p[0])||300,est:!wcGet('tp:'+p[0])}); }); }catch(e){} }
-  out.forEach(u=>{ u.f=u.chasEnd?0:u.g===5?tpFrac(u.id):unitFrac(u.id); if(u.piece&&u.f>=1){ u.said=1; u.f=0; } u.rem=Math.max(1,u.w*(1-u.f));
+  const gaps=lsGet(STUDY_GAPS_KEY,{});
+  out.forEach(u=>{ u.f=u.chasEnd?0:u.g===5?tpFrac(u.id):unitFrac(u.id,gaps); if(u.piece&&u.f>=1){ u.said=1; u.f=0; } u.rem=Math.max(1,u.w*(1-u.f));
     // printed booklet: estimate by measured time per line / verse / halacha
     if(PR()&&ok){ const sl=slOf(u.id); if(sl&&sl.length){ const U=DMX.DM.unitPoints(ix,sl); const n=U.pts.filter(p=>p.f>=u.f-0.0005).length;
       u.rem=Math.max(1,estMinPrint(U.W*(1-u.f),U.kind,n)*pace()); u.est=false; } } });
@@ -503,9 +511,9 @@ function defaultSel(all){ const ids=[]; const k=all.find(u=>u.korb);
   if(k&&P.korbPos!=='end') ids.push(k.id);
   // Unfinished Shnayim Mikra from last week's parsha is a required make-up,
   // separate from the current parsha. Keep the older portion before this week's.
-  all.filter(u=>u.shm&&!u.cur&&u.f<1).sort(byDay).forEach(u=>ids.push(u.id));
+  eligibleMakeups(all.filter(u=>u.shm&&!u.cur&&u.f<1)).sort(byDay).forEach(u=>ids.push(u.id));
   all.filter(u=>u.g===0&&u.f<1).forEach(u=>ids.push(u.id));
-  all.filter(u=>u.g===1&&u.cur&&u.f<1).sort(byDay).forEach(u=>ids.push(u.id));
+  eligibleMakeups(all.filter(u=>u.g===1&&u.cur&&u.f<1)).sort(byDay).forEach(u=>ids.push(u.id));
   if(k&&P.korbPos==='end') ids.push(k.id); return ids; }
 const isCustom=()=>P.selDay===isoDate(today)&&Array.isArray(P.sel);
 function curSel(all){ return isCustom()?P.sel.slice():defaultSel(all); }
@@ -525,10 +533,14 @@ const label=u=>u.d!=null?(u.cur?(u.d===WD?'':'מיום '+WEEKDAYS[u.d]):'יום 
 const subTxt=u=>[label(u), u.said?'✓ כבר נאמר היום':u.f>0?'המשך · '+Math.round(u.f*100)+'% נלמד':''].filter(Boolean).join(' · ');
 const tmTxt=w=>fmtMin(mm(w));
 const READER=()=>PR()?'track.html':'session.html';
+function readerFor(ids){
+  const gaps=lsGet(STUDY_GAPS_KEY,{});
+  return ids.some(id=>(RambamSync.connected()&&id.startsWith('dm:rambam3:'))||Object.keys(studyGaps(id.split('~')[0],gaps)).length)?'session.html':READER();
+}
 // a whole prayer opens as its pieces (Korbanos once, if already in the plan)
 function expandIds(ids){ const out=[]; ids.forEach(x=>{ const m=/^tfl:(\w+):\d+(~.*)?$/.exec(x); if(m&&!PR()){ try{ tflPrepWhole(m[1]); tflOpenIds(m[1],ids.includes('korb')).forEach(id=>{ if(!out.includes(id)) out.push(id); }); return; }catch(e){} } out.push(x); }); return out; }
-function openOne(u){ if(u.said) wkSet(u.id,0,true); const reader=RambamSync.connected()&&u.id.startsWith('dm:rambam3:')?'session.html':READER(); location.href=reader+'?u='+expandIds([u.id+(u.chasEnd?'~e'+u.chasEnd(1).toFixed(4):'')]).join(',')+'&min='+Math.max(1,Math.ceil(mm(u.rem||u.w||600)))+'&free=1'; }
-function markDone(u){ if(u.korb){ setProgress('korbanot',isoDate(today),1); } else wkSet(u.id,u.chasEnd?u.chasEnd(1):1,true); dirty(); renderView(); toast('סומן ✓ '+u.name); }
+function openOne(u){ if(u.said) wkSet(u.id,0,true); const reader=readerFor([u.id]); location.href=reader+'?u='+expandIds([u.id+(u.chasEnd?'~e'+u.chasEnd(1).toFixed(4):'')]).join(',')+'&min='+Math.max(1,Math.ceil(mm(u.rem||u.w||600)))+'&free=1'; }
+function markDone(u){ if(u.korb){ setProgress('korbanot',isoDate(today),1); } else if(u.chasEnd)wkSet(u.id,u.chasEnd(1),true);else markLessonLearned(u.id); dirty(); renderView(); toast('סומן ✓ '+u.name); }
 function rowMenu(u,L){ const ids=L.rows.map(r=>r.u.id), i=ids.indexOf(u.id);
   sheet(u.name,[
     ['▶ לפתוח עכשיו רק את זה',()=>openOne(u)],
@@ -698,7 +710,7 @@ function dragHandle(h,row,list){ h.addEventListener('pointerdown',e=>{ e.prevent
       if(to!==i0){ const ids=rows.map(r=>r.dataset.id); const [x]=ids.splice(i0,1); ids.splice(to,0,x); setSel(ids); renderView(); } };
     h.addEventListener('pointermove',mv); h.addEventListener('pointerup',up); h.addEventListener('pointercancel',up); }); }
 // everything not in the plan, by kind – tick to add
-function renderAdd(box,L){ const inP=new Set(L.rows.map(r=>r.u.id)); const open=L.all.filter(u=>u.f<1&&!inP.has(u.id));
+function renderAdd(box,L){ const inP=new Set(L.rows.map(r=>r.u.id)); const open=L.all.filter(u=>u.f<1&&!inP.has(u.id)&&(u.g!==1||inStudyTracking(u)));
   const sec=document.createElement('div'); sec.className='sec'; sec.innerHTML='<span>להוסיף לתוכנית</span>'; box.appendChild(sec);
   const arow=(par,u,extra)=>{ const r=document.createElement('div'); r.className='arow';
     r.innerHTML='<button class="cb" type="button" aria-label="להוסיף לתוכנית"></button><button class="nm" type="button">'+esc(u.name)+(extra||subTxt(u)?'<small>'+esc(extra||subTxt(u))+'</small>':'')+'</button><span class="tm">'+(u.est?'כ־':'')+tmTxt(u.rem)+'</span>';
@@ -790,7 +802,7 @@ function hrefOf(k){ const free='&min=30&free=1';
   if(k==='rambam') return (RambamSync.connected()&&rmbSubj()==='rambam3'?'session.html':READER())+'?u=dm:'+rmbSubj()+':'+WD+'&min=60&free=1';
   if(k==='chas'){ const cd=chasDay(); return READER()+'?u=chas'+(H.chasMode!=='free'&&!cd.done?'~e'+cd.target.toFixed(4):'')+free; }
   if(k==='korbanot') return READER()+'?u=korb&min=15&free=1';
-  if(k==='shnayim'){ if(!shnayimTime()){ const L=units().filter(u=>u.shm&&!u.cur&&u.f<1).map(u=>u.id); if(L.length) return READER()+'?u='+L.join(',')+'&min=70&free=1'; } return READER()+'?u=shm:0,shm:1,shm:2,shm:3,shm:4,shm:5,shm:6,shm:7&min=70'; }
+  if(k==='shnayim'){ if(!shnayimTime()){ const L=eligibleMakeups(units().filter(u=>u.shm&&!u.cur&&u.f<1)).map(u=>u.id); if(L.length) return READER()+'?u='+L.join(',')+'&min=70&free=1'; } return READER()+'?u=shm:0,shm:1,shm:2,shm:3,shm:4,shm:5,shm:6,shm:7&min=70'; }
   if(k==='dvar') return 'dvar.html'; if(k==='hoshana') return 'hoshana.html'; return './'; }
 function info(k){
   if(k==='tehillim'){ const f=unitFrac('teh:'+T.day); return {what:'יום '+gq(T.day)+' לחודש · מזמורים '+T.range+(personalKapitels().length?' · ופרקים אישיים':''), pct:f, pi:getProgressInfo('tehillim',T.key)}; }
@@ -820,7 +832,7 @@ function renderLearn(){ const box=$('v-learn'); box.innerHTML=''; const all=unit
     if(k==='dvar') B(DMI?'פתח את החוברת':'פתח את חוברת השבוע','main',null,'dvar.html');
     else B(i.pct>=1?'לקרוא שוב':i.pct>0?'המשך ▶':'התחל ▶','main',null,hrefOf(k));
     // make-up for this subject
-    const sk=subjKey(k); if(sk){ const Lk=all.filter(u=>u.g===1&&u.f<1&&mkKey(u)===sk).sort(byDay), wkL=Lk.filter(u=>u.cur);
+    const sk=subjKey(k); if(sk){ const Lk=eligibleMakeups(all.filter(u=>u.g===1&&u.f<1&&mkKey(u)===sk)).sort(byDay), wkL=Lk.filter(u=>u.cur);
       const doMk=(L2,what)=>{ setSel(L2.map(u=>u.id)); toast('התוכנית: '+what+' – '+L2.length+' '+(L2.length===1?'יום':'ימים')+'. אפשר להוסיף עוד מלמטה'); go('today'); };
       if(Lk.length){ const days=n=>sk==='shm'?(n===1?'חלק אחד':n+' חלקים'):n===1?'יום אחד':n+' ימים';
         B('להשלים · חסרים '+days(Lk.length),'',()=>{ if(!(wkL.length&&wkL.length<Lk.length)) return doMk(Lk,'השלמת '+MODS[k].name);
@@ -1190,6 +1202,7 @@ function renderSettings(){ const box=$('v-settings'); box.innerHTML='';
 /* ===== 2026 dashboard, make-up policy, cycles and factual statistics ===== */
 const STUDY_POLICY_KEY='study-policy-v1';
 const STUDY_CYCLES_KEY='study-cycles-v1';
+const STUDY_TRACK_FROM_KEY='study-tracked-from-v1';
 const POLICY_TRACKS=['chu','tan','teh','rambam3','rambam1','sm','shm','torah-or','chas-other'];
 const POLICY_DEFAULT={chu:'always',tan:'always',teh:'always',rambam3:'always',rambam1:'always',sm:'always',shm:'always','torah-or':'optional','chas-other':'optional'};
 const POLICY_HELP={
@@ -1203,34 +1216,42 @@ function studyPolicy(){
 }
 function saveStudyPolicy(p){lsSet(STUDY_POLICY_KEY,p);dirty();}
 function policyMode(k){return studyPolicy().mode[k]||'off';}
-function policyActive(k){const p=studyPolicy(),m=p.mode[k]||'off';return m==='always'||(m==='optional'&&!!p.enabled[k]);}
 function studyCycles(){const c=lsGet(STUDY_CYCLES_KEY,null);return c&&c.tracks?c:{v:1,tracks:{},archive:[]};}
-function cycleKey(u){const k=makeupTrack(u);return k==='torah-or'||k==='chas-other'?'chas':k;}
 function unitDueIso(u){
   if(u.dt)return isoDate(u.dt);
   const wk=u.wk||splitWk(u.id)[1]||CURWK;
   return studyDueDate(splitWk(u.id)[0],wk);
 }
-function unitAfterCycle(u){const c=studyCycles(),s=c.tracks[cycleKey(u)]&&c.tracks[cycleKey(u)].startedAt;return !s||unitDueIso(u)>=s;}
-function eligibleMakeups(list){return list.filter(u=>unitAfterCycle(u)&&policyActive(makeupTrack(u)));}
-function rawMakeups(){return units().filter(u=>u.g===1&&u.f<.999&&!u.korb&&unitAfterCycle(u));}
-function cycleMatches(id,track){const s=studySubjectOf(splitWk(id)[0]);return track==='chas'?s==='chas':s===track;}
-function restartStudyCycle(track,labelText){
-  const T=trk(),L=studyLedger(),records=[];
-  Object.keys(T).forEach(wk=>Object.keys(T[wk]||{}).forEach(id=>{if(cycleMatches(id,track))records.push({wk,id,f:T[wk][id],event:L.events[id+'@'+wk]||null});}));
-  if(!confirm('להתחיל מחזור חדש של '+labelText+'?\nההתקדמות הנוכחית תישמר בארכיון, והמעקב הפעיל של נושא זה יתחיל מהיום.'))return;
-  const c=studyCycles(),at=isoDate(new Date());
-  c.archive.unshift({track,label:labelText,closedAt:Date.now(),startedAt:(c.tracks[track]||{}).startedAt||null,records});
-  c.archive=c.archive.slice(0,40);c.tracks[track]={startedAt:at,restartedAt:Date.now()};lsSet(STUDY_CYCLES_KEY,c);
-  Object.keys(T).forEach(wk=>{Object.keys(T[wk]||{}).forEach(id=>{if(cycleMatches(id,track))delete T[wk][id];});if(!Object.keys(T[wk]||{}).length)delete T[wk];});lsSet('track-v2',T);
-  Object.keys(L.events||{}).forEach(k=>{if(cycleMatches(k,track))delete L.events[k];});lsSet('study-history-v1',L);
-  const pg=lsGet('progress-v1',{});
-  if(track==='chu'){delete pg.chumash;localStorage.removeItem('study-chumash-v1');}
-  if(track==='tan'){delete pg.tanya;localStorage.removeItem('study-tanya-v1');}
-  if(track==='teh'){delete pg.tehillim;localStorage.removeItem('tehillim-daily-v1');}
-  if(track==='rambam3'||track==='rambam1')lsSet('rambam-since',at);
-  if(track==='chas'){lsSet('chas-since',CURWK);lsSet('chas-missed-weeks-v1',[]);localStorage.removeItem('chas-day-v1');}
-  lsSet('progress-v1',pg);resetSel();dirty();toast('נפתח מחזור חדש של '+labelText+'; המחזור הקודם נשמר בארכיון.');renderView();
+function studyTracking(){
+  return {start:lsGet(STUDY_TRACK_FROM_KEY,{}),legacy:studyCycles().tracks,policy:studyPolicy()};
+}
+function trackedFrom(track,state){
+  const legacyTrack=track==='torah-or'||track==='chas-other'?'chas':track;
+  return state.start[track]??state.legacy[legacyTrack]?.startedAt??'';
+}
+function unitAfterCycle(u,state=studyTracking()){
+  const from=trackedFrom(makeupTrack(u),state);
+  return !from||unitDueIso(u)>=from;
+}
+function inStudyTracking(u,state=studyTracking()){
+  const key=makeupTrack(u),p=state.policy, mode=p.mode[key];
+  return (mode==='always'||(mode==='optional'&&p.enabled[key]))&&unitAfterCycle(u,state);
+}
+function eligibleMakeups(list){
+  const state=studyTracking();
+  return list.filter(u=>inStudyTracking(u,state));
+}
+function rawMakeups(){
+  const state=studyTracking();
+  return units().filter(u=>u.g===1&&u.f<.999&&!u.korb&&unitAfterCycle(u,state));
+}
+function setStudyTrackedFrom(track,day){
+  if(!POLICY_TRACKS.includes(track)||(day&&!validStudyDate(day)))return false;
+  const start=lsGet(STUDY_TRACK_FROM_KEY,{});
+  start[track]=day;
+  lsSet(STUDY_TRACK_FROM_KEY,start);
+  dirty();
+  return true;
 }
 function v2Icon(k,cls){
   const paths={
@@ -1260,7 +1281,7 @@ function v2Group(list){
 function launchStudy(list){
   const open=list.filter(u=>u.f<.999);if(!open.length){toast('הכול כבר הושלם');return;}
   const ids=open.map(u=>u.id+(u.chasEnd?'~e'+u.chasEnd(1).toFixed(4):''));
-  const reader=RambamSync.connected()&&ids.some(id=>id.startsWith('dm:rambam3:'))?'session.html':READER();
+  const reader=readerFor(ids);
   location.href=reader+'?u='+expandIds(ids).join(',')+'&min='+Math.max(1,Math.ceil(mm(open.reduce((a,u)=>a+u.rem,0))))+'&free=1';
 }
 function renderRambamLink(container){
@@ -1310,7 +1331,7 @@ async function refreshRambamHome(){
       const id='dm:rambam3:'+WD;
       const total=shared.plan.reduce((sum,ch)=>sum+ch.count,0);
       if(shared.done===total)wkSet(id,1);
-      else if(previous&&previous.done===total&&wkFrac(id)>=1)resetLesson(id);
+      else if(previous&&previous.done===total&&wkFrac(id)>=1&&!Object.keys(studyGaps(id)).length)resetLesson(id);
     }
     if(JSON.stringify(previous)!==JSON.stringify(shared)){dirty();renderView();}
   }catch{}finally{rambamHomeRefresh=false;}
@@ -1330,62 +1351,183 @@ renderToday=function(){
   const box=$('v-today'),all=units().filter(u=>u.g===0&&!u.korb),groups=v2TodayGroups(),open=all.filter(u=>u.f<.999),done=all.length-open.length,pct=all.length?Math.round(done/all.length*100):100,mk=makeupItems();
   box.innerHTML='<div class="v2-page"><div class="v2-hero"><div><div class="v2-eyebrow">'+esc(hs.label)+' · יום '+WEEKDAYS[today.getDay()]+'</div><h2>'+(open.length?'הלימוד שלך להיום':'כל הכבוד, סיימת להיום')+'</h2><p>'+(all.length?done+' מתוך '+all.length+' חלקים הושלמו':'אין שיעורים פעילים בתכנית היום')+'</p></div><div class="v2-ring" style="--p:'+pct+'"><b>'+pct+'%</b></div></div><button class="v2-cta" id="v2Start" type="button"'+(open.length?'':' disabled')+'>'+(open.length?'להתחיל את שיעורי היום':'שיעורי היום הושלמו')+'</button><div class="v2-section-title"><span>גישה מהירה</span><button type="button" id="v2Stats">סטטיסטיקות השבוע ←</button></div><div class="v2-hubs" id="v2Hubs"></div><div class="v2-section-title"><span>שיעורי היום</span><span class="v2-chip '+(open.length?'':'ok')+'">'+done+'/'+all.length+'</span></div><div class="v2-list" id="v2TodayList"></div></div>';
   $('v2Start').onclick=()=>launchStudy(open);$('v2Stats').onclick=()=>go('progress');
+  const byDate=document.createElement('a');byDate.className='b sm';byDate.href=makeupDateLink(shiftStudyDate(isoDate(today),-1));byDate.textContent='לימוד לפי תאריך';
+  $('v2TodayList').parentNode.insertBefore(byDate,$('v2TodayList'));
   renderRambamLink($('v2TodayList'));
   const hubs=[['today','שיעורי היום',open.length?open.length+' ממתינים':'הכול הושלם','green',()=>{}],['makeup','השלמות',mk.length?mk.length+' קטעים':'אין חוב פעיל','gold',()=>go('makeup')],['pray','תפילות','סדרי היום','blue',()=>go('pray')],['learn','לימוד נוסף','ספרייה ותכנים','purple',()=>go('learn')]];
   hubs.forEach(h=>{const a=document.createElement('button');a.type='button';a.className='v2-hub';a.style.border=0;a.innerHTML=v2Icon(h[0],h[3])+'<span><b>'+h[1]+'</b><small>'+h[2]+'</small></span>';a.onclick=h[4];$('v2Hubs').appendChild(a);});
   if(!groups.length)$('v2TodayList').innerHTML='<div class="empty">אפשר לבחור שיעורים קבועים דרך ההגדרות.</div>';
-  groups.forEach(g=>{const row=document.createElement('div');row.className='v2-subject'+(g.pct>=.999?' done':'');row.innerHTML=v2Icon(g.key,v2Tone(g.key))+'<div class="v2-subject-main"><b>'+esc(g.name)+'</b><small>'+(g.pct>=.999?'הושלם היום':g.items.length+' חלקים · כ־'+fmtMin(g.minutes)+' נותרו')+'</small><div class="v2-mini-bar"><i style="width:'+Math.round(g.pct*100)+'%"></i></div></div><button type="button" aria-label="לפתוח">‹</button>';row.querySelector('button').onclick=()=>launchStudy(g.items);$('v2TodayList').appendChild(row);});
+  groups.forEach(g=>{const row=document.createElement('div');row.className='v2-subject'+(g.pct>=.999?' done':'');row.innerHTML=v2Icon(g.key,v2Tone(g.key))+'<div class="v2-subject-main"><b>'+esc(g.name)+'</b><small>'+(g.pct>=.999?'הושלם היום':g.items.length+' חלקים · כ־'+fmtMin(g.minutes)+' נותרו')+'</small><div class="v2-mini-bar"><i style="width:'+Math.round(g.pct*100)+'%"></i></div></div><button type="button" aria-label="לפתוח">‹</button>';row.querySelector('button').onclick=()=>openLessons(g.items).length?launchStudy(g.items):openOne(g.items[0]);$('v2TodayList').appendChild(row);});
 };
 
-function v2ManualLessonRow(u){
-  const r=document.createElement('div');r.className='arow makeup-lesson';
-  r.innerHTML='<span class="nm">'+esc(u.name)+'<small>'+esc((u.dt?hebOf(u.dt).label:'')+(u.f?' · '+Math.round(u.f*100)+'%':' · טרם התחיל'))+'</small></span><button class="b sm" type="button">לימוד</button><button class="b sm" type="button">'+(u.f>0?'איפוס':'הושלם')+'</button>';
-  const b=r.querySelectorAll('button');b[0].onclick=()=>openOne(u);b[1].onclick=()=>{
-    if(u.f>0){if(confirm('לאפס את ההתקדמות בקטע „'+u.name+'”?')){resetLesson(u.id);dirty();renderView();}}
-    else if(confirm('לסמן ידנית את „'+u.name+'” כהושלם?')){wkSet(u.id,1,true);dirty();renderView();toast('סומן כהושלם');}
+function validStudyDate(day){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(day||''))return false;
+  const date=new Date(day+'T12:00:00');
+  return Number.isFinite(date.getTime())&&isoDate(date)===day&&day<=isoDate(today);
+}
+function shiftStudyDate(day,offset){
+  const dt=weekStart(day);dt.setDate(dt.getDate()+offset);return isoDate(dt);
+}
+function makeupDateLink(day){return '#makeup&day='+day;}
+function studyOnDate(day){
+  const dt=weekStart(day), wk=shiftStudyDate(day,-dt.getDay());
+  return weekUnits(wk,wk===CURWK,true).filter(u=>u.g>=0&&u.g<=2&&unitDueIso(u)===day);
+}
+function openLessons(list){return list.filter(u=>u.f<.999);}
+function studyButton(label,onClick,cls='b sm'){
+  const button=document.createElement('button');
+  button.type='button';button.className=cls;button.textContent=label;button.onclick=onClick;
+  return button;
+}
+function studyTrackingPanel(){
+  const panel=document.createElement('details');
+  panel.className='grp';
+  panel.innerHTML='<summary>תחילת מעקב לפי נושא <span class="ch">‹</span></summary><div class="card"><p class="what">קטעים שלפני התאריך שתבחר ייצאו מההשלמות ומהסטטיסטיקה. סימוני הלימוד יישמרו, ואפשר לפתוח את הקטעים לפי תאריך.</p><div class="study-tracking-row"><label>נושא<select></select></label><label>תחילת מעקב<input type="date"></label></div><div class="study-tracking-actions"></div><p class="note" aria-live="polite"></p></div>';
+  keepOpen('tracking-start',panel);
+  const subject=panel.querySelector('select'), input=panel.querySelector('input'), actions=panel.querySelector('.study-tracking-actions'), note=panel.querySelector('.note');
+  input.max=isoDate(today);
+  for(const key of POLICY_TRACKS){
+    const option=document.createElement('option');
+    option.value=key;option.textContent=makeupTrackLabel(key);subject.appendChild(option);
+  }
+  const readCurrent=()=>{
+    const start=trackedFrom(subject.value,studyTracking());
+    input.value=start;
+    note.textContent=start?'תחילת המעקב: '+hebOf(weekStart(start)).label+' '+hebOf(weekStart(start)).year:'מעקב מכל התאריכים הזמינים';
   };
-  const reset=document.createElement('button');reset.className='b sm ghost';reset.type='button';reset.textContent=u.f>0?'סמן כהושלם':'אפס';
-  reset.onclick=()=>{if(u.f<1&&confirm('לסמן ידנית את „'+u.name+'” כהושלם?')){wkSet(u.id,1,true);dirty();renderView();toast('סומן כהושלם');}else if(u.f>=1&&confirm('לאפס את „'+u.name+'”?')){resetLesson(u.id);dirty();renderView();}};
-  if(u.f>0&&u.f<1)r.appendChild(reset);return r;
+  const save=day=>{
+    if(!setStudyTrackedFrom(subject.value,day))return;
+    const key=subject.value;
+    renderView();
+    const next=document.querySelector('.view:not([hidden]) .study-tracking-row select');
+    if(next){next.value=key;next.onchange();}
+    toast('תחילת המעקב עודכנה');
+  };
+  subject.onchange=readCurrent;readCurrent();
+  actions.append(
+    studyButton('שמור תאריך',()=>{if(validStudyDate(input.value))save(input.value);else input.reportValidity();},'b main sm'),
+    studyButton('מהיום',()=>save(isoDate(today))),
+    studyButton('מתחילת החודש העברי',()=>save(shiftStudyDate(isoDate(today),1-hebOf(today).day))),
+    studyButton('מכל התאריכים',()=>save(''))
+  );
+  input.required=true;
+  return panel;
 }
-function v2BulkSet(list,complete,labelText){
-  const target=list.filter(u=>complete?u.f<.999:u.f>0);if(!target.length){toast(complete?'הכול כבר מסומן כהושלם':'אין התקדמות לאיפוס');return;}
-  const action=complete?'לסמן כהושלמו':'לאפס את ההתקדמות של';
-  if(!confirm(action+' '+target.length+' קטעים — '+labelText+'?'))return;
-  target.forEach(u=>complete?wkSet(u.id,1,true):resetLesson(u.id));dirty();renderView();toast(complete?'סומן כהושלם':'ההתקדמות אופסה');
+function v2ManualLessonRow(u,tracked){
+  const row=document.createElement('div');row.className='arow makeup-lesson';
+  const text=document.createElement('span');text.className='nm';text.textContent=u.name;
+  const info=document.createElement('small');
+  const progress=u.f>=.999?'נלמד':u.f>0?Math.min(99,Math.round(u.f*100))+'% נלמד':'טרם נלמד';
+  info.textContent=[hebOf(weekStart(unitDueIso(u))).label,progress,tracked?'':'מחוץ למעקב'].filter(Boolean).join(' · ');
+  text.appendChild(info);
+  row.append(text,studyButton(u.f>=.999?'פתח':'ללמוד',()=>openOne(u)));
+  const action=u.f>=.999?'סמן כלא נלמד':'סמן כנלמד';
+  row.appendChild(studyButton(action,()=>{
+    if(!confirm(action+' — '+u.name+'?'))return;
+    if(u.f>=.999)resetLesson(u.id);
+    else markLessonLearned(u.id);
+    dirty();renderView();
+    toast(u.f>=.999?'סימון השיעור בוטל':'השיעור סומן כנלמד');
+  }));
+  return row;
 }
-function v2BulkButtons(where,list,labelText){
-  const done=document.createElement('button');done.type='button';done.className='b sm';done.textContent='סמן הכול כהושלם';done.onclick=()=>v2BulkSet(list,true,labelText);
-  const reset=document.createElement('button');reset.type='button';reset.className='b sm ghost';reset.textContent='אפס הכול';reset.onclick=()=>v2BulkSet(list,false,labelText);where.append(done,reset);
+function v2BulkSet(list,labelText){
+  const target=openLessons(list);
+  if(!target.length){toast('הכול כבר מסומן כנלמד');return;}
+  if(!confirm('לסמן '+target.length+' קטעים כנלמדו — '+labelText+'?'))return;
+  target.forEach(u=>markLessonLearned(u.id));
+  dirty();renderView();toast('הקטעים סומנו כנלמדו');
+}
+function v2BulkButtons(where,list,labelText,label='סמן כנלמד'){
+  if(openLessons(list).length)where.appendChild(studyButton(label,()=>v2BulkSet(list,labelText)));
 }
 function renderMakeupBulk(where,scope){
-  if(!scope.length)return;const outer=document.createElement('details');outer.className='grp';outer.innerHTML='<summary>סימון ואיפוס מרוכז <small>לפי יום, נושא או שבוע</small><span class="ch">‹</span></summary>';where.appendChild(outer);
-  const weeks=[...new Set(scope.map(u=>u.wk||splitWk(u.id)[1]))].sort().reverse();weeks.forEach(wk=>{const W=scope.filter(u=>(u.wk||splitWk(u.id)[1])===wk),block=document.createElement('div');block.className='v2-bulk-week';block.innerHTML='<div class="v2-bulk-head"><div><b>שבוע '+esc(hebOf(weekStart(wk)).label)+'</b><small>'+W.length+' קטעים</small></div><div class="v2-bulk-actions"></div></div>';v2BulkButtons(block.querySelector('.v2-bulk-actions'),W,'כל השבוע');
-    const subjects=v2Group(W);subjects.forEach(g=>{const row=document.createElement('div');row.className='v2-bulk-scope';row.innerHTML='<div><b>'+esc(g.name)+'</b><small>כל הנושא בשבוע · '+g.items.length+' קטעים</small></div><div class="v2-bulk-actions"></div>';v2BulkButtons(row.querySelector('.v2-bulk-actions'),g.items,g.name+' בשבוע');block.appendChild(row);});
-    const dates=[...new Set(W.map(unitDueIso))].sort();dates.forEach(iso=>{const D=W.filter(u=>unitDueIso(u)===iso),dt=new Date(iso+'T12:00:00'),row=document.createElement('div');row.className='v2-bulk-scope';row.innerHTML='<div><b>יום '+WEEKDAYS[dt.getDay()]+'</b><small>'+esc(hebOf(dt).label)+' · '+D.length+' קטעים</small></div><div class="v2-bulk-actions"></div>';v2BulkButtons(row.querySelector('.v2-bulk-actions'),D,'כל הלימוד של היום');block.appendChild(row);});outer.appendChild(block);});
+  if(!scope.length)return;
+  const outer=document.createElement('details');outer.className='grp';
+  outer.innerHTML='<summary>סימון לפי שבוע <span class="ch">‹</span></summary>';
+  keepOpen('makeup-week-actions',outer);
+  const weeks=Map.groupBy?Map.groupBy(scope,u=>u.wk):scope.reduce((byWeek,u)=>{
+    if(!byWeek.has(u.wk))byWeek.set(u.wk,[]);
+    byWeek.get(u.wk).push(u);return byWeek;
+  },new Map());
+  for(const wk of [...weeks.keys()].sort().reverse()){
+    const items=weeks.get(wk),block=document.createElement('div');block.className='v2-bulk-week';
+    block.innerHTML='<div class="v2-bulk-head"><b>שבוע '+esc(hebOf(weekStart(wk)).label)+'</b><div class="v2-bulk-actions"></div></div>';
+    v2BulkButtons(block.querySelector('.v2-bulk-actions'),items,'כל השבוע','סמן שבוע כנלמד');
+    for(const group of v2Group(items)){
+      const row=document.createElement('div');row.className='v2-bulk-scope';
+      row.innerHTML='<b>'+esc(group.name)+'</b><div class="v2-bulk-actions"></div>';
+      v2BulkButtons(row.querySelector('.v2-bulk-actions'),group.items,group.name+' בשבוע');
+      block.appendChild(row);
+    }
+    outer.appendChild(block);
+  }
+  where.appendChild(outer);
+}
+function renderMakeupDate(where,day){
+  const date=weekStart(day), label='יום '+WEEKDAYS[date.getDay()]+' · '+hebOf(date).label+' '+hebOf(date).year;
+  const items=studyOnDate(day), open=openLessons(items), tracking=studyTracking();
+  const card=document.createElement('div');card.className='card';
+  card.innerHTML='<h2>'+esc(label)+'</h2><div class="study-date-nav"><input type="date" required aria-label="בחירת יום לימוד"></div><div class="btns"></div>';
+  const nav=card.querySelector('.study-date-nav'), input=nav.querySelector('input');
+  input.max=isoDate(today);input.value=day;
+  const move=iso=>{if(validStudyDate(iso))location.hash=makeupDateLink(iso);};
+  nav.prepend(studyButton('יום קודם',()=>move(shiftStudyDate(day,-1))));
+  const next=studyButton('יום הבא',()=>move(shiftStudyDate(day,1)));next.disabled=day===isoDate(today);nav.appendChild(next);
+  input.onchange=()=>move(input.value);
+  const actions=card.querySelector('.btns');
+  if(open.length)actions.appendChild(studyButton('למד את החסר ביום הזה',()=>launchStudy(open),'b main'));
+  v2BulkButtons(actions,items,label,'סמן יום כנלמד');
+  where.appendChild(card);
+  for(const item of items)where.appendChild(v2ManualLessonRow(item,inStudyTracking(item,tracking)));
+  if(!items.length){const empty=document.createElement('p');empty.className='empty';empty.textContent='אין שיעורים זמינים ביום הזה.';where.appendChild(empty);}
 }
 renderMakeup=function(){
-  const box=$('v-makeup'),raw=rawMakeups(),active=eligibleMakeups(raw),scope=units().filter(u=>u.g===1&&!u.korb&&unitAfterCycle(u)&&policyActive(makeupTrack(u))),groups=v2Group(active),p=studyPolicy(),optional=v2Group(raw.filter(u=>p.mode[makeupTrack(u)]==='optional'&&!p.enabled[makeupTrack(u)]));
-  const mins=Math.ceil(mm(active.reduce((a,u)=>a+u.rem,0)));
-  box.innerHTML='<div class="v2-page"><div class="v2-hero"><div><div class="v2-eyebrow">סדר ברור לחובות הלימוד</div><h2>השלמות</h2><p>'+(active.length?active.length+' קטעים פעילים · כ־'+fmtMin(mins):'אין כרגע השלמות פעילות')+'</p></div><div class="v2-ring" style="--p:'+(active.length?Math.round(active.filter(u=>u.f>0).length/active.length*100):100)+'"><b>'+active.length+'</b></div></div><div class="v2-policy-note">נושאים קבועים נכנסים לכאן אוטומטית. נושאים לבחירה מצטרפים רק אחרי שבחרת בהם — והבחירה נשמרת עד שתשנה אותה.</div><button class="v2-cta" id="v2MakeAll" type="button"'+(active.length?'':' disabled')+'>'+(active.length?'להשלים הכול לפי הסדר':'אין השלמות פעילות')+'</button><div id="v2MakeGroups"></div><div id="v2Bulk"></div><div id="v2Optional"></div><div class="btns"><button class="b" id="v2Manage" type="button">ניהול כללי השלמות ומחזורים</button></div></div>';
-  $('v2MakeAll').onclick=()=>launchStudy(active);$('v2Manage').onclick=()=>{activeSettingsTab='makeups';lsSet('settings-active-tab-v1','makeups');go('settings');};
-  if(!groups.length)$('v2MakeGroups').innerHTML='<div class="empty">כשתישאר יחידת לימוד שלא הושלמה, היא תופיע כאן לפי הכללים שבחרת.</div>';
-  groups.forEach(g=>{const d=document.createElement('details'),subjectScope=scope.filter(u=>makeupTrack(u)===g.key);d.className='grp';d.innerHTML='<summary>'+v2Icon(g.key,v2Tone(g.key))+'<span style="flex:1">'+esc(g.name)+' <small>'+g.items.length+' קטעים · כ־'+fmtMin(g.minutes)+'</small></span><span class="ch">‹</span></summary><div class="v2-subject-actions"><button class="b main" type="button">ללמוד את כל '+esc(g.name)+'</button><button class="b" type="button">סמן נושא כהושלם</button><button class="b ghost" type="button">אפס נושא</button></div>';const actions=d.querySelectorAll('.v2-subject-actions button');actions[0].onclick=()=>launchStudy(g.items);actions[1].onclick=()=>v2BulkSet(subjectScope,true,'כל '+g.name);actions[2].onclick=()=>v2BulkSet(subjectScope,false,'כל '+g.name);g.items.sort(byDay).forEach(u=>d.appendChild(v2ManualLessonRow(u)));$('v2MakeGroups').appendChild(d);});
-  renderMakeupBulk($('v2Bulk'),scope);
-  if(optional.length){$('v2Optional').innerHTML='<div class="v2-section-title"><span>אפשר להוסיף בקביעות</span></div>';optional.forEach(g=>{const row=document.createElement('div');row.className='v2-subject-block';row.innerHTML='<div class="v2-subject-head">'+v2Icon(g.key,v2Tone(g.key))+'<div><b>'+esc(g.name)+'</b><small>'+g.items.length+' קטעים ממתינים</small></div><button class="b sm" type="button">הוסף להשלמות</button></div>';row.querySelector('button').onclick=()=>{const q=studyPolicy();q.enabled[g.key]=true;saveStudyPolicy(q);renderView();toast(g.name+' נוסף בקביעות להשלמות');};$('v2Optional').appendChild(row);});}
+  const box=$('v-makeup'), raw=rawMakeups(), active=eligibleMakeups(raw), p=studyPolicy();
+  const groups=v2Group(active), optional=v2Group(raw.filter(u=>p.mode[makeupTrack(u)]==='optional'&&!p.enabled[makeupTrack(u)]));
+  const requested=new URLSearchParams(location.hash.split('&').slice(1).join('&')).get('day');
+  const day=validStudyDate(requested)?requested:null;
+  const yesterday=shiftStudyDate(isoDate(today),-1);
+  box.innerHTML='<div class="v2-page"><div class="v2-hero"><div><h2>השלמות</h2><p>'+(active.length?active.length+' קטעים להשלמה':'אין כרגע השלמות במעקב')+'</p></div></div><div class="makeup-tabs"><a class="b '+(day?'':'main')+'" href="#makeup" '+(day?'':'aria-current="page"')+'>לפי נושא</a><a class="b '+(day?'main':'')+'" href="'+makeupDateLink(day||yesterday)+'" '+(day?'aria-current="page"':'')+'>לפי תאריך</a></div><div id="v2MakeGroups"></div><div id="v2MakeTools"></div></div>';
+  const content=$('v2MakeGroups'),tools=$('v2MakeTools');
+  if(day)renderMakeupDate(content,day);
+  else{
+    if(active.length)content.appendChild(studyButton('למד את כל ההשלמות',()=>launchStudy(active),'v2-cta'));
+    for(const group of groups){
+      const detail=document.createElement('details');detail.className='grp';
+      detail.innerHTML='<summary>'+v2Icon(group.key,v2Tone(group.key))+'<span style="flex:1">'+esc(group.name)+' <small>'+group.items.length+' קטעים · כ־'+fmtMin(group.minutes)+'</small></span><span class="ch">‹</span></summary><div class="v2-subject-actions"></div>';
+      keepOpen('makeup-subject-'+group.key,detail);
+      const actions=detail.querySelector('.v2-subject-actions');
+      actions.appendChild(studyButton('למד את ההשלמות בנושא',()=>launchStudy(group.items),'b main'));
+      v2BulkButtons(actions,group.items,group.name,'סמן נושא כנלמד');
+      for(const item of group.items.sort(byDay))detail.appendChild(v2ManualLessonRow(item,true));
+      content.appendChild(detail);
+    }
+    renderMakeupBulk(tools,active);
+    for(const group of optional){
+      const row=document.createElement('div');row.className='v2-subject-block';
+      row.innerHTML='<div class="v2-subject-head">'+v2Icon(group.key,v2Tone(group.key))+'<div><b>'+esc(group.name)+'</b><small>'+group.items.length+' קטעים זמינים</small></div></div>';
+      row.querySelector('.v2-subject-head').appendChild(studyButton('הוסף למעקב',()=>{
+        const policy=studyPolicy();policy.enabled[group.key]=true;saveStudyPolicy(policy);renderView();
+      }));
+      tools.appendChild(row);
+    }
+  }
+  tools.appendChild(studyTrackingPanel());
+  tools.appendChild(studyButton('כללי ההשלמות',()=>{activeSettingsTab='makeups';lsSet('settings-active-tab-v1','makeups');go('settings');}));
 };
 
 function v2StatsForWeek(wk){
-  const cur=wk===CURWK,L=studyLedger(),base=weekUnits(wk,cur).filter(u=>u.g>=0&&u.g<=1&&!u.korb&&unitAfterCycle(u)&&policyActive(makeupTrack(u))),seen=new Set(),items=[];
+  const cur=wk===CURWK,L=studyLedger(),base=eligibleMakeups(weekUnits(wk,cur).filter(u=>u.g>=0&&u.g<=1&&!u.korb)),seen=new Set(),items=[];
   base.forEach(u=>{const q=splitWk(u.id),key=q[0]+'@'+(u.wk||q[1]||wk);if(seen.has(key))return;seen.add(key);const ev=L.events[key]||null,done=u.f>=.999;items.push({u,key,track:makeupTrack(u),due:unitDueIso(u),done,event:ev,mode:done?(ev?ev.mode:'legacy'):'missing'});});
   const done=items.filter(x=>x.done),groups={};items.forEach(x=>{const g=groups[x.track]||(groups[x.track]={track:x.track,due:0,done:0,ontime:0,makeup:0,legacy:0});g.due++;if(x.done){g.done++;g[x.mode]=(g[x.mode]||0)+1;}});
   return {wk,items,done:done.length,due:items.length,ontime:done.filter(x=>x.mode==='ontime').length,makeup:done.filter(x=>x.mode==='makeup').length,legacy:done.filter(x=>x.mode==='legacy').length,groups:Object.values(groups)};
 }
 renderProgress=function(){
-  const box=$('v-progress'),weeks=[...new Set(pastWeeks().concat([CURWK]))].sort();if(!PW||!weeks.includes(PW))PW=CURWK;const wi=weeks.indexOf(PW),S=v2StatsForWeek(PW),pct=S.due?Math.round(S.done/S.due*100):100,cur=PW===CURWK;
+  const box=$('v-progress'),weeks=[...new Set(pastWeeks().concat([CURWK]))].sort();if(!PW||!weeks.includes(PW))PW=CURWK;const wi=weeks.indexOf(PW),S=v2StatsForWeek(PW),pct=S.due?Math.round(S.done/S.due*100):0,cur=PW===CURWK;
   const days=[];for(let d=0;d<7;d++){const date=isoDate(dateIn(PW,d)),it=S.items.filter(x=>x.due===date),future=date>isoDate(today),dn=it.filter(x=>x.done).length;days.push({d,it:it.length,dn,future,state:future?'future':it.length&&dn===it.length?'done':dn?'partial':''});}
   const perfect=days.filter(x=>!x.future&&x.it&&x.dn===x.it).length,activeDays=days.filter(x=>!x.future&&x.it).length;
-  box.innerHTML='<div class="v2-page"><div class="wk"><button type="button" id="statPrev"'+(wi<=0?' disabled':'')+'>›</button><b>'+(cur?'השבוע הנוכחי':hebOf(weekStart(PW)).label)+'</b><button type="button" id="statNext"'+(wi>=weeks.length-1?' disabled':'')+'>‹</button></div><div class="v2-hero"><div><div class="v2-eyebrow">דיוק לפי יחידות הלימוד שבחרת</div><h2>'+pct+'% הושלמו</h2><p>'+S.done+' מתוך '+S.due+' יחידות לימוד</p></div><div class="v2-ring" style="--p:'+pct+'"><b>'+pct+'%</b></div></div><div class="v2-stats"><div class="v2-stat-card"><b>'+S.ontime+'</b><small>הושלמו בזמן</small></div><div class="v2-stat-card"><b>'+S.makeup+'</b><small>הושלמו כהשלמה</small></div><div class="v2-stat-card"><b>'+(S.due-S.done)+'</b><small>עדיין חסרים</small></div><div class="v2-stat-card"><b>'+perfect+'/'+activeDays+'</b><small>ימים מלאים</small></div></div><div class="v2-section-title"><span>התמדה יומית</span></div><div class="v2-days" id="v2Days"></div><div class="v2-section-title"><span>לפי נושא</span></div><div class="card" id="v2StatSubjects"></div>'+(S.legacy?'<div class="note">ל־'+S.legacy+' השלמות ישנות אין זמן סיום שמור. הן נספרות באחוז ההשלמה, אך אינן מסומנות בטעות כ״בזמן״ או כ״השלמה״.</div>':'')+'</div>';
+  box.innerHTML='<div class="v2-page"><div class="wk"><button type="button" id="statPrev"'+(wi<=0?' disabled':'')+'>›</button><b>'+(cur?'השבוע הנוכחי':hebOf(weekStart(PW)).label)+'</b><button type="button" id="statNext"'+(wi>=weeks.length-1?' disabled':'')+'>‹</button></div><div class="v2-hero"><div><div class="v2-eyebrow">דיוק לפי יחידות הלימוד שבחרת</div><h2>'+(S.due?pct+'% הושלמו':'אין קטעים במעקב')+'</h2><p>'+S.done+' מתוך '+S.due+' יחידות לימוד</p></div><div class="v2-ring" style="--p:'+pct+'"><b>'+(S.due?pct+'%':'—')+'</b></div></div><div class="v2-stats"><div class="v2-stat-card"><b>'+S.ontime+'</b><small>הושלמו בזמן</small></div><div class="v2-stat-card"><b>'+S.makeup+'</b><small>הושלמו כהשלמה</small></div><div class="v2-stat-card"><b>'+(S.due-S.done)+'</b><small>עדיין חסרים</small></div><div class="v2-stat-card"><b>'+perfect+'/'+activeDays+'</b><small>ימים מלאים</small></div></div><div class="v2-section-title"><span>התמדה יומית</span></div><div class="v2-days" id="v2Days"></div><div class="v2-section-title"><span>לפי נושא</span></div><div class="card" id="v2StatSubjects"></div>'+(S.legacy?'<div class="note">ל־'+S.legacy+' השלמות ישנות אין זמן סיום שמור. הן נספרות באחוז ההשלמה, אך אינן מסומנות בטעות כ״בזמן״ או כ״השלמה״.</div>':'')+'</div>';
   $('statPrev').onclick=()=>{PW=weeks[wi-1];renderView();};$('statNext').onclick=()=>{PW=weeks[wi+1];renderView();};
   days.forEach(x=>{$('v2Days').insertAdjacentHTML('beforeend','<div class="v2-day '+x.state+'"><span>'+WEEKDAYS[x.d]+'</span><i>'+(x.future?'–':x.it?x.dn+'/'+x.it:'·')+'</i></div>');});
   if(!S.groups.length)$('v2StatSubjects').innerHTML='<div class="empty">אין נתוני לימוד לשבוע הזה.</div>';
@@ -1399,8 +1541,7 @@ renderSettings=function(){
   const policyBox=document.createElement('div');policyBox.className='sg';const p=studyPolicy();
   POLICY_TRACKS.forEach(k=>{const row=document.createElement('div');row.className='v2-policy-row';const mode=p.mode[k]||'off';row.innerHTML='<div><b>'+esc(makeupTrackLabel(k))+'</b>'+(mode==='optional'?'<label class="v2-chip"><input type="checkbox"'+(p.enabled[k]?' checked':'')+'> מצורף כעת</label>':'')+'</div><small>'+POLICY_HELP[mode]+'</small><div class="seg"></div>';[['always','קבוע'],['optional','לבחירה'],['off','לא להשלמות']].forEach(x=>{const b=document.createElement('button');b.type='button';b.textContent=x[1];if(mode===x[0])b.className='on';b.onclick=()=>{const q=studyPolicy();q.mode[k]=x[0];if(x[0]==='always')q.enabled[k]=true;if(x[0]==='off')q.enabled[k]=false;saveStudyPolicy(q);renderSettings();};row.querySelector('.seg').appendChild(b);});const cb=row.querySelector('input');if(cb)cb.onchange=e=>{const q=studyPolicy();q.enabled[k]=e.target.checked;saveStudyPolicy(q);renderSettings();};policyBox.appendChild(row);});
   intro.appendChild(policyBox);pane.prepend(intro);
-  const cycles=document.createElement('div');cycles.innerHTML='<div class="sec"><span>התחלת מחזור חדש</span></div><div class="v2-policy-note">האיפוס חל רק על הנושא שבחרת. הנתונים הקודמים נשמרים בארכיון מחזורים ואינם מתערבבים עם המחזור החדש.</div>';
-  const cycleBox=document.createElement('div');cycleBox.className='sg';[['tan','תניא'],['rambam3','רמב״ם – ג׳ פרקים'],['rambam1','רמב״ם – פרק אחד'],['chu','חומש'],['teh','תהילים'],['chas','חסידות על הפרשה']].forEach(x=>{const r=document.createElement('div');r.className='sr v2-cycle-row';const c=studyCycles().tracks[x[0]];r.innerHTML='<span><b>'+x[1]+'</b><small>'+(c?'המחזור הפעיל התחיל '+c.startedAt:'המחזור הנוכחי לא אופס באפליקציה')+'</small></span><button class="b sm" type="button">התחל מחדש</button>';r.querySelector('button').onclick=()=>restartStudyCycle(x[0],x[1]);cycleBox.appendChild(r);});cycles.appendChild(cycleBox);pane.appendChild(cycles);
+  pane.appendChild(studyTrackingPanel());
 };
 
 setupV2Navigation();

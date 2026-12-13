@@ -20,7 +20,8 @@ context.window = context;
 vm.createContext(context);
 const source = fs.readFileSync(path.join(__dirname, '..', 'common.js'), 'utf8');
 vm.runInContext(source + `
-  globalThis.studyTest = {studySubjectOf, studyDueDate, recordStudyCompletion, studyLedger, wkSet};
+  globalThis.studyTest = {studySubjectOf, studyDueDate, recordStudyCompletion, studyLedger,
+    wkSet, wkFrac, unitFrac, studyGaps, setStudyGap, markLessonLearned, resetLesson};
 `, context);
 const api = context.studyTest;
 
@@ -40,5 +41,55 @@ assert.equal(ledger.events['tan:6@2099-01-04'].mode, 'ontime');
 api.wkSet('tan:6@2099-01-04', 0, true);
 ledger = api.studyLedger();
 assert.equal(ledger.events['tan:6@2099-01-04'], undefined);
+
+const lesson = 'chu:2@2026-12-13';
+const laterLesson = 'chu:3@2026-12-13';
+api.wkSet(lesson, 1, true);
+api.wkSet(laterLesson, 1, true);
+const savedTrack = memory.get('track-v2');
+const savedLedger = memory.get('study-history-v1');
+api.setStudyGap(lesson, 'verse 3', .15);
+api.setStudyGap(lesson, 'verse 8', .1);
+assert.equal(api.unitFrac(lesson), .75);
+assert.equal(api.unitFrac(laterLesson), 1);
+assert.equal(api.wkFrac(lesson), 1);
+assert.equal(memory.get('track-v2'), savedTrack);
+assert.equal(memory.get('study-history-v1'), savedLedger);
+api.setStudyGap(lesson, 'verse 3', 0);
+assert.deepEqual(Object.keys(api.studyGaps(lesson)), ['verse 8']);
+assert.equal(api.unitFrac(lesson), .9);
+api.markLessonLearned(lesson);
+assert.equal(api.unitFrac(lesson), 1);
+assert.deepEqual(Object.keys(api.studyGaps(lesson)), []);
+assert.equal(api.wkFrac('chu:0@2020-01-05'), 1);
+
+const index = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+function sourceBetween(start, end) {
+  const startAt = index.indexOf(start);
+  const endAt = index.indexOf(end, startAt);
+  assert.ok(startAt >= 0 && endAt > startAt);
+  return index.slice(startAt, endAt);
+}
+vm.runInContext(`
+  const today = new Date(2026, 11, 18, 12);
+  const CURWK = '2026-12-13';
+  const makeupTrack = u => studySubjectOf(u.id);
+  const dirty = () => {};
+  ${sourceBetween('const STUDY_POLICY_KEY=', 'function v2Icon(')}
+  ${sourceBetween('function validStudyDate(', 'function makeupDateLink(')}
+  globalThis.cutoffTest = {eligibleMakeups, setStudyTrackedFrom, validStudyDate, shiftStudyDate};
+`, context);
+const cutoff = context.cutoffTest;
+assert.equal(cutoff.validStudyDate('2026-02-30'), false);
+assert.equal(cutoff.validStudyDate('2026-12-19'), false);
+assert.equal(cutoff.shiftStudyDate('2026-12-01', -1), '2026-11-30');
+const lessons = [lesson, laterLesson, 'teh:5@2026-12-13'].map(id => ({id, wk: '2026-12-13'}));
+assert.equal(cutoff.eligibleMakeups(lessons).length, 3);
+const savedBeforeCutoff = new Map(memory);
+assert.equal(cutoff.setStudyTrackedFrom('chu', '2026-12-16'), true);
+assert.equal(cutoff.eligibleMakeups(lessons).map(u => u.id).join(','), lessons.slice(1).map(u => u.id).join(','));
+for (const [key, value] of savedBeforeCutoff) assert.equal(memory.get(key), value, key);
+assert.equal(cutoff.setStudyTrackedFrom('chu', ''), true);
+assert.equal(cutoff.eligibleMakeups(lessons).length, 3);
 
 console.log('Study history tests passed');

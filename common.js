@@ -120,6 +120,26 @@ function weekStart(wk){ const [y,m,d]=wk.split('-').map(Number); return new Date
 function trk(){ let T=lsGet('track-v2',null); if(!T){ T={}; const W=lsGet('week-v1',null); if(W&&W.u) T[W.wk]=W.u; lsSet('track-v2',T); } return T; }
 function wkAll(wk){ return trk()[wk||wkId()]||{}; }
 function wkFrac(id){ const [b,w]=splitWk(id); return (trk()[w]||{})[b]||0; }
+const STUDY_GAPS_KEY='study-unread-blocks-v1';
+function studyLessonKey(id){ const [b,w]=splitWk(id); return b+'@'+w; }
+function studyGaps(id,all=lsGet(STUDY_GAPS_KEY,{})){ return all[studyLessonKey(id)]||{}; }
+function setStudyGap(id,block,weight){
+  const all=lsGet(STUDY_GAPS_KEY,{}), key=studyLessonKey(id), gaps=all[key]||{};
+  if(block==null?!all[key]:weight>0?gaps[block]===weight:!(block in gaps))return;
+  if(block==null) delete all[key];
+  else {
+    if(weight>0) gaps[block]=weight;
+    else delete gaps[block];
+    if(Object.keys(gaps).length) all[key]=gaps;
+    else delete all[key];
+  }
+  lsSet(STUDY_GAPS_KEY,all);
+}
+function studyFractionWithoutGaps(f,gaps){
+  const weights=Object.values(gaps);
+  return weights.length?Math.min(.998,Math.max(0,f-weights.reduce((sum,w)=>sum+w,0))):f;
+}
+function markLessonLearned(id){ wkSet(id,1,true); setStudyGap(id,null); }
 /* Completion ledger: the weekly tracker says how much was learned; this ledger
    records when a unit first reached 100%, so on-time and make-up statistics are
    factual from this version onward. Older completions remain valid but are
@@ -150,15 +170,15 @@ function recordStudyCompletion(id,wk,f,was){ try{ const L=studyLedger(), key=id+
 function wkSet(id,f,force){ const [b,w]=splitWk(id); const T=trk(), u=T[w]||{}; f=Math.max(0,Math.min(1,f||0)); if(f>=0.98) f=1; f=Math.round(f*1000)/1000;
   const was=u[b]||0; if(!force && f<=was) return; if(f) u[b]=f; else delete u[b]; T[w]=u;
   if(f===1||was===1||force) recordStudyCompletion(b,w,f,was);
-  const old=isoDate(new Date(Date.now()-400*864e5)); Object.keys(T).forEach(k=>{ if(k<old) delete T[k]; }); lsSet('track-v2',T); }
+  lsSet('track-v2',T); }
 
 /* one answer to "how much of this was learned": the weekly tracker, merged with what the older single-day readers saved
    (Tehillim / Chumash / Tanya / Korbanos) – and copied into the tracker so both always agree from then on */
-function unitFrac(id){ let f=wkFrac(id); try{ const [b,w]=splitWk(id), a=b.split(':'); let g=0;
+function unitFrac(id,gaps){ let f=wkFrac(id); try{ const [b,w]=splitWk(id), a=b.split(':'); let g=0;
     if((a[0]==='chu'||a[0]==='tan')&&a[1]!=null){ const d=weekStart(w); d.setDate(d.getDate()+(+a[1])); g=getProgress(a[0]==='chu'?'chumash':'tanya',isoDate(d)); }
     else if(a[0]==='teh'){ const t=tehToday(); if(w===wkId()&&+a[1]===t.day) g=getProgress('tehillim',t.key); }
     else if(b==='korb'&&w===wkId()) g=getProgress('korbanot',isoDate(new Date()));
-    if(g>f+0.004){ wkSet(id,g); f=g; } }catch(e){} return Math.min(1,f||0); }
+    if(g>f+0.004){ wkSet(id,g); f=g; } }catch(e){} return studyFractionWithoutGaps(Math.min(1,f||0),studyGaps(id,gaps)); }
 
 /* personal Tehillim chapters (set in the Tehillim screen): [{name,k,pos:'before'|'after'}] for the current Hebrew date */
 function personalKapitels(){ const D=lsGet('tehillim-daily-v1',{}); let L=D.list;
@@ -290,7 +310,7 @@ function chasDay(){ const wk=wkId(), d=lsGet('chas-day-v1',{}), iso=isoDate(new 
 function chasSince(){ let s=lsGet('chas-since',null); if(!s){ const d=weekStart(wkId()); d.setDate(d.getDate()-7); s=isoDate(d); lsSet('chas-since',s); } return s; }
 
 /* start a lesson over: clears the weekly tracking, the card's progress and the reader's saved place */
-function resetLesson(full){ const [b,wk]=splitWk(full), a=b.split(':'); wkSet(full,0,true);
+function resetLesson(full){ const [b,wk]=splitWk(full), a=b.split(':'); wkSet(full,0,true); setStudyGap(full,null);
   const dt=weekStart(wk); if(a[0]==='chu'||a[0]==='tan') dt.setDate(dt.getDate()+(+a[1])); const iso=isoDate(dt);
   if(a[0]==='chu'||a[0]==='tan'){ const mod=a[0]==='chu'?'chumash':'tanya'; if(getProgress(mod,iso)>0) setProgress(mod,iso,0); const S=lsGet('study-'+mod+'-v1',null); if(S&&S.pos){ delete S.pos[iso]; lsSet('study-'+mod+'-v1',S); } }
   if(a[0]==='dm'){
