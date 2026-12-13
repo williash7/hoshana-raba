@@ -178,7 +178,24 @@ function render(){ const box=$('list'); box.innerHTML='';
       ac.querySelector('.st').onclick=()=>{ pick=pick===i?-1:i; pickSl=-1; render(); };
       ac.querySelector('.sk').onclick=()=>{ const r=!!S.since; stopRun(); S.cur=next(i); pick=-1; if(r) startRun(); save(); render(); };
       if(pick===i) d.appendChild(picker(i,it,I,goalF)); }
-    if(drop) d.querySelector('.back').onclick=e=>{ e.stopPropagation(); it.drop=false; it.keep=true; save(); render(); };
+     if(done){
+       const actions=document.createElement('div');
+       actions.className='acts';
+       const reopen=document.createElement('button');
+       reopen.type='button';
+       reopen.textContent='בטל סימון וחזור לקטע';
+       reopen.onclick=()=>{
+         stopRun();
+         resetLesson(it.id);
+         Object.assign(it,{f0:0,f:null,st:'',drop:false,keep:true});
+         S.cur=i;
+         pick=pickSl=-1;
+         save(); render();
+       };
+       actions.appendChild(reopen);
+       d.appendChild(actions);
+     }
+     if(drop) d.querySelector('.back').onclick=e=>{ e.stopPropagation(); it.drop=false; it.keep=true; save(); render(); };
     if(!cur&&!done&&!part){ d.onclick=()=>{ const r=!!S.since; stopRun(); it.drop=false; S.cur=i; pick=-1; if(r) startRun(); save(); render(); }; d.style.cursor='pointer'; }
     box.appendChild(d); });
   if(allFin()){ const tot=totalMs(), dn=S.items.filter(it=>it.st==='done').length; const s=document.createElement('div'); s.className='sum';

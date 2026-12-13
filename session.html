@@ -151,6 +151,9 @@ button:focus-visible,a:focus-visible{outline:calc(2px*var(--k)) solid var(--gold
 .navIt{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:right;border:calc(1px*var(--k)) solid #3a3f58;background:var(--night2);color:var(--ink);border-radius:calc(12px*var(--k));padding:calc(10px*var(--k)) calc(12px*var(--k));margin-bottom:calc(8px*var(--k));font-size:calc(15px*var(--k))}
 .navIt small{color:var(--muted);font-size:calc(12.5px*var(--k))}
 .navMk{border:calc(1px*var(--k)) solid #4a4f6b;background:transparent;color:var(--muted);border-radius:calc(10px*var(--k));padding:calc(2px*var(--k)) calc(8px*var(--k));font-size:calc(11.5px*var(--k));margin-inline-start:calc(8px*var(--k));flex:none}
+.navRow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:10px}
+.navRow .navIt{flex:1 1 12rem;margin-bottom:0}
+.navRow .navMk{margin-inline-start:0;color:var(--gold)}
 .navIt>b{flex:1}
 .navIt.here{border-color:var(--gold)}
 .navIt.here small{color:var(--gold)}
@@ -198,6 +201,7 @@ button:focus-visible,a:focus-visible{outline:calc(2px*var(--k)) solid var(--gold
 .dock.compact .dock-primary .play{width:42px;height:42px}
 .dock.compact .dock-primary .play svg{width:20px;height:20px}
 .dock.compact .dock-toggle{align-self:center;min-height:38px;padding:5px 14px;border-color:var(--gold);color:var(--gold)}
+.dock:not(.compact) .nav-compact{display:none}
 </style>
 <link rel="stylesheet" href="reader-theme.css?v=1">
 </head>
@@ -219,10 +223,11 @@ button:focus-visible,a:focus-visible{outline:calc(2px*var(--k)) solid var(--gold
 </header>
 <main id="scroller"><div id="doc"></div></main>
 <button class="backBtn" id="backBtn" hidden>↓ חזרה למקום שהגעת</button>
-<div class="nav" id="nav" hidden><div class="navIn"><div class="navHd"><b>הקטעים בלימוד הזה</b><button id="navX" aria-label="סגור">✕</button></div><p class="navHint">לחץ על קטע כדי לעבור אליו. כל קטע זוכר איפה עצרת.</p><div id="navList"></div></div></div>
+<div class="nav" id="nav" hidden><div class="navIn"><div class="navHd"><b>הקטעים בלימוד הזה</b><button id="navX" aria-label="סגור">✕</button></div><p class="navHint">לחץ על קטע כדי לעבור אליו. אם קטע סומן בטעות, אפשר לבטל את הסימון ולחזור לתחילתו.</p><div id="navList"></div></div></div>
 <nav class="dock" id="dock">
   <div class="dock-in session-dock">
     <button class="dock-toggle" id="dockToggle" type="button" aria-label="צמצום כלי הלימוד" aria-expanded="true"><span id="dockToggleIcon">⌄</span><span id="dockToggleText">הסתרת כלים</span></button>
+    <button class="dock-toggle nav-compact" id="navCompact" type="button" aria-label="כל הקטעים">קטעים</button>
     <div class="dock-primary">
       <button class="play" id="play" aria-label="הפעל גלילה"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg></button>
       <div class="speed">
@@ -335,20 +340,29 @@ function groupTzibbur(){ const doc=$('doc'), kids=[...doc.children]; for(let i=0
     while(i<kids.length&&kids[i].classList.contains('tzibbur')&&(kids[i].dataset.tzibbur||label)===label) body.appendChild(kids[i++]);
     d.addEventListener('toggle',()=>{ sum.querySelector('small').textContent=d.open?'הסתר':'הצג'; requestAnimationFrame(()=>{ measure(); if(ready) update(); }); }); } }
 let RESUME0=null;
+let loadedUnits=[];
 let GOAL=1, GOAL0=1; const DROP=new Set(), KEEP=new Set();
 let dynamicGoalMark=null;
 // more lessons from the plan that didn't fit – offered if you turn out faster
 const MORE=(Q.get('more')||'').split(',').filter(Boolean);
-async function load(keepPos){
-  if(keepPos==null) $('doc').innerHTML='<div class="t msg">טוען…</div>';
-  const res=await Promise.all(UNITS.map(u=>loadUnit(u.id).then(r=>({u,r})).catch(e=>({u,err:e}))));
+async function load(keepPos,reopenId){
+  const resumeOffsets=new Map();
+  if(reopenId){
+    for(const part of PB){
+      if(part.p!==reopenId&&PP[part.p]!=null) resumeOffsets.set(part.p,PP[part.p]-part.a);
+    }
+  }else{
+    if(keepPos==null) $('doc').innerHTML='<div class="t msg">טוען…</div>';
+    loadedUnits=await Promise.all(UNITS.map(u=>loadUnit(u.id).then(r=>({u,r})).catch(e=>({u,err:e}))));
+  }
+  const res=loadedUnits;
   ready=false; if(dynamicGoalMark){dynamicGoalMark.remove();dynamicGoalMark=null;} $('doc').innerHTML=''; B=[]; PB=[]; RESUME0=null; let goalAt=null;
   res.forEach(({u,r,err},ui)=>{ const p=u.id, start=B.length; const more=ui<res.length-1; let cut=false;
     if(err){ add('part',NAMES[p],1,NAMES[p],p); add('msg','לא הצלחתי לטעון את '+NAMES[p]+'.<div class="dbg">'+String(err.message||err).replace(/[<>&]/g,'')+'</div><p>אפשר להחליף מקור בעזרת כפתור ״מקור״ בתחתית המסך.</p>',1,NAMES[p],p); PB.push({p,start,end:B.length,err:true,S:0,W:1}); return; }
     const W=r.blocks.reduce((a,b)=>a+Math.max(1,b.w),0); const [pb,pw]=splitWk(p), a=pb.split(':');
     if(a[0]==='chu') wcSet('chumash:'+isoDate(dateIn(pw,+a[1])),W); if(a[0]==='tan') wcSet('tanyaP:'+isoDate(dateIn(pw,+a[1])),W);
     // skip what was already learned this week
-    const f0=p==='korb'?0:wkFrac(p); let S=0, k=0; while(k<r.blocks.length-1 && S+Math.max(1,r.blocks[k].w)<=f0*W){ S+=Math.max(1,r.blocks[k].w); k++; }
+    const f0=p==='korb'?getProgress('korbanot',isoDate(today)):wkFrac(p); let S=0, k=0; while(k<r.blocks.length-1 && S+Math.max(1,r.blocks[k].w)<=f0*W){ S+=Math.max(1,r.blocks[k].w); k++; }
     add('part',(r.title||NAMES[p])+(S>0?' <small style="font-family:var(--ui);font-size:.65em;color:var(--muted)">· המשך</small>':''),1,NAMES[p],p);
     // what was already learned: shown dimmed, so you can scroll back to it
     if(k>0){ r.blocks.slice(0,k).forEach(b=>{ add(b.cls+' learned',b.html,b.w,b.mark,p,false,b.public); B[B.length-1].chap=b.chap; addSl(b); }); add('resume','↑ נלמד כבר · ממשיכים מכאן ↓',0,NAMES[p],p,true); }
@@ -375,7 +389,7 @@ async function load(keepPos){
     else if(isPg){ const pages=[...new Set(allU.map(b=>b.sl.p))]; const last={}; shown.forEach(i=>{ const sp=B[i].el._sl&&B[i].el._sl.p; if(sp!=null) last[sp]=[i,1]; }); ut=pages.length; uix=Object.values(last).sort((a,b)=>a[0]-b[0]); const after=new Set(shown.filter(i=>i>=rs).map(i=>B[i].el._sl&&B[i].el._sl.p)); us=[...new Set(shown.filter(i=>i<rs).map(i=>B[i].el._sl&&B[i].el._sl.p))].filter(x=>!after.has(x)).length; }
     else { const nv=b=>b.nv||1; ut=allU.reduce((a,b)=>a+nv(b),0); us=r.blocks.slice(0,k).filter(b=>UC.includes(b.cls)).reduce((a,b)=>a+nv(b),0); const sh=r.blocks.filter(b=>UC.includes(b.cls)); uix=shown.map((i,j)=>[i,sh[j]?nv(sh[j]):1]); }
     const un=r.units?r.units.name:a[0]==='chu'||a[0]==='shm'?'פסוקים':a[0]==='teh'?'פסוקים':a[0]==='tan'?'קטעים':a[0]==='korb'?'חלקים':isPg?'עמודים':a[0]==='dm'?'הלכות':a[0]==='chas'||a[0]==='tfl'||a[0]==='tp'?'קטעים':'';
-    PB.push({p,start,rs,end:B.length,S,W,G:got,ut,us,ui:uix,uabs,un,src:r.src}); });
+    PB.push({p,start,rs,end:B.length,S,W,G:got,ut,us,ui:uix,uabs,un,src:r.src,savedDone:f0>=1}); });
   add('end','<b>סיום הלימוד</b><a href="./">חזרה למסך הבית</a>',2,'סיום',null); groupTzibbur();
   let acc=0; B.forEach(b=>{b.cum=acc; acc+=b.w;}); TOTAL=acc;
   PB.forEach(x=>{ x.a=B[x.start].cum+1; x.rsC=x.rs!=null?B[x.rs].cum:x.a; x.z=B[x.end-1].cum+B[x.end-1].w; });
@@ -385,6 +399,20 @@ async function load(keepPos){
   GOAL0=TOTAL-2; // End of available reading; the time target is calculated live.
   const bar=$('bar'); bar.querySelectorAll('.tick').forEach(t=>t.remove()); PB.slice(1).forEach(x=>{ const t=document.createElement('div'); t.className='tick'; t.style.right=(x.a/TOTAL*100)+'%'; bar.appendChild(t); });
   setGoal();
+  if(reopenId){
+    for(const part of PB){
+      if(resumeOffsets.has(part.p)) PP[part.p]=Math.max(part.rsC,Math.min(part.z,part.a+resumeOffsets.get(part.p)));
+    }
+    const reopened=PB.find(part=>part.p===reopenId);
+    measure();
+    scrollToPos(B[reopened.start].cum);
+    prevPos=maxPos=curPos;
+    $('backBtn').hidden=true;
+    ready=true;
+    if(fit) applyFit();
+    update();
+    return;
+  }
   measure(); if(keepPos!=null){ scrollToPos(keepPos); maxPos=curPos; prevPos=curPos; $('backBtn').hidden=true; ready=true; update(); return; } scrollToPos(RESUME0!=null&&RESUME0<B.length&&B[RESUME0].el.previousElementSibling&&B[RESUME0].el.previousElementSibling.classList.contains('resume')?B[RESUME0].cum:0); ready=true; maxPos=curPos; prevPos=curPos; if(fit) applyFit(); update(); }
 
 /* Geometry-independent time goal marker: move the projection instead of
@@ -465,8 +493,9 @@ function replan(){ if(!ready||FREE||fit||!t0||TOTAL-curPos<3||Date.now()-planT<4
 setInterval(replan,5000);
 // where you got to in each piece (you can jump between pieces – each keeps its place)
 const PP={}; let prevPos=0;
-const inPart=(x,p)=>p>=x.a-1&&p<x.z+0.5;
+const inPart=(x,p)=>p>=x.a-1&&p<x.z;
 function posFor(x,p){ return inPart(x,p)?p:(PP[x.p]!=null?PP[x.p]:x.rsC); }
+function furthestRead(part,p){ return Math.max(posFor(part,p),PP[part.p]||0); }
 function shadeReadPart(part, position, complete=part.shadedComplete||false){
   const end=Math.max(position,PP[part.p]||0);
   const first=part.start+1;
@@ -503,18 +532,70 @@ function reach(p){
   prevPos=p;
 }
 function remW(p){ const tgt=p<GOAL-1?GOAL:TOTAL; let r=0; PB.forEach(x=>{ if(x.err) return; r+=Math.max(0,Math.min(x.z,tgt)-(inPart(x,p)?p:Math.max(x.rsC,PP[x.p]||0))); }); return r; }
-// the end of the piece is already on the screen above the bottom bar → you have it in front of you; leaving now counts it as said
-function endOnScreen(x){ const k=x.end-1; if(k<0||!B[k]) return false; const bottom=tops[k]+hts[k]; return bottom<=scrollY+innerHeight-$('dock').offsetHeight+4; }
-function markDone(x){ PP[x.p]=x.z; if(x.p==='korb') setProgress('korbanot',isoDate(today),1); else { wkSet(x.p,1,true); tpSynced(x.p,1); } }
-function jumpTo(id){ const x=PB.find(y=>y.p===id); if(!x) return; const from=PB.find(y=>!y.err&&inPart(y,curPos)); if(from&&from!==x&&endOnScreen(from)) markDone(from); let t=Math.max(x.rsC,PP[id]||0); if(t>=x.z-2) t=x.a; setPlaying(false); scrollToPos(t); prevPos=curPos; reach(curPos); maxPos=curPos; $('backBtn').hidden=true; closeNav(); update(); toast('עברת ל'+NAMES[id]+(t>x.rsC+1?' – ממשיכים מהמקום שעצרת':'')); }
-// the list of all pieces – status of each, tap to move to it
-function openNav(){ const L=$('navList'); L.innerHTML=''; const p=curPos;
-  PB.forEach(x=>{ if(x.p==='mincha') return; const px=posFor(x,p), fr=x.err?0:Math.min(1,Math.max(0,px-x.a)/Math.max(1,x.z-x.a)), dn=fr>=0.98, cn=x.ends?Math.min(x.ut,x.ends.filter(e=>e<=px+0.5).length):0, here=inPart(x,p)&&!x.err;
-    const d=document.createElement('button'); d.className='navIt'+(here?' here':'')+(dn?' dn':'');
-    d.innerHTML='<b>'+NAMES[x.p]+'</b><small>'+(x.err?'לא נטען':here?'כאן עכשיו · '+Math.round(fr*100)+'%':dn?'✓ הושלם':fr>0.01?'עצרת ב־'+Math.round(fr*100)+'%'+(x.ut?' · '+Math.max(cn,x.us)+'/'+x.ut+' '+(x.un||''):''):'עוד לא התחלת')+'</small>';
-    if(!here&&!x.err) d.onclick=()=>jumpTo(x.p); L.appendChild(d);
-    if(!x.err&&!dn){ const m=document.createElement('button'); m.className='navMk'; m.textContent='✓ סמן כנאמר / נלמד'; m.onclick=e=>{ e.stopPropagation(); markDone(x); openNav(); update(); }; d.appendChild(m); } });
-  $('nav').hidden=false; }
+function markDone(part){
+  PP[part.p]=part.z;
+  part.savedDone=true;
+  if(part.p==='korb') setProgress('korbanot',isoDate(today),1);
+  else { wkSet(part.p,1,true); tpSynced(part.p,1); }
+}
+function jumpTo(id){
+  const part=PB.find(item=>item.p===id);
+  if(!part||part.err) return;
+  const saved=Math.max(part.rsC,PP[id]||0);
+  const target=part.savedDone||saved>=part.z-2?B[part.start].cum:saved;
+  setPlaying(false);
+  scrollToPos(target);
+  prevPos=maxPos=curPos;
+  $('backBtn').hidden=true;
+  closeNav();
+  update();
+}
+async function reopenPart(part){
+  setPlaying(false);
+  closeNav();
+  resetLesson(part.p);
+  delete PP[part.p];
+  delete chSaved[part.p];
+  DROP.delete(part.p);
+  KEEP.add(part.p);
+  await load(null,part.p);
+  toast('הסימון בוטל. אפשר ללמוד את הקטע מהתחלה.');
+}
+function openNav(){
+  const list=$('navList');
+  list.replaceChildren();
+  for(const part of PB){
+    if(part.p==='mincha') continue;
+    const px=furthestRead(part,curPos);
+    const fraction=part.err?0:Math.max(0,Math.min(1,(px-part.a)/part.W));
+    const done=!part.err&&(part.savedDone||fraction>=.98);
+    const here=!part.err&&inPart(part,curPos);
+    const row=document.createElement('div');
+    row.className='navRow';
+    const link=document.createElement('button');
+    link.type='button';
+    link.className='navIt'+(here?' here':'')+(done?' dn':'');
+    const title=document.createElement('b');
+    title.textContent=NAMES[part.p];
+    const status=document.createElement('small');
+    status.textContent=part.err?'לא נטען':done?'✓ הושלם':fraction>0?'נלמדו '+Math.round(fraction*100)+'%':here?'הקטע הנוכחי':'טרם התחיל';
+    link.append(title,status);
+    link.disabled=part.err;
+    link.onclick=()=>jumpTo(part.p);
+    row.appendChild(link);
+    if(!part.err){
+      const action=document.createElement('button');
+      action.type='button';
+      action.className='navMk';
+      action.textContent=done?'בטל סימון וחזור לקטע':'סמן כנלמד';
+      action.setAttribute('aria-label',action.textContent+' – '+NAMES[part.p]);
+      action.onclick=done?()=>reopenPart(part):()=>{markDone(part);update();openNav();};
+      row.appendChild(action);
+    }
+    list.appendChild(row);
+  }
+  $('nav').hidden=false;
+}
 function closeNav(){ $('nav').hidden=true; }
 let maxPos=0;
 function applyFit(){ if(!ready) return; const lw=Math.max(1,remW(curPos)), lm=readLeftMs()/6e4; if(lm<=0.2) return; wpm=Math.max(20,Math.min(400,lw/lm)); $('spd').textContent=Math.round(wpm); }
@@ -597,18 +678,22 @@ function projectedCount(ends,goal){
 }
 function goalProgress(p){
   const end=FREE||OPEN?TOTAL:Math.max(1,Math.min(TOTAL,GOAL));
-  const fraction=Math.min(1,Math.max(0,p/end));
-  let complete=0,total=0,unitDone=0,unitTotal=0;
+  let complete=0,total=0,unitDone=0,unitTotal=0,wordsDone=0,wordsTotal=0;
   PB.forEach(x=>{
     if(x.err||x.p==='mincha'||x.a>=end)return;
+    const partEnd=Math.min(end,x.z);
+    const position=x.savedDone?x.z:furthestRead(x,p);
     total++;
-    if(p>=Math.min(end,x.z)-0.5)complete++;
+    if(position>=partEnd-0.5)complete++;
+    wordsTotal+=partEnd-x.a;
+    wordsDone+=Math.max(0,Math.min(partEnd,position)-x.a);
     if(x.ends&&x.ends.length){
-      const eligible=projectedCount(x.ends,Math.min(end,x.z));
+      const eligible=projectedCount(x.ends,partEnd);
       unitTotal+=eligible;
-      unitDone+=Math.min(eligible,x.ends.filter(e=>e<=p+0.5).length);
+      unitDone+=Math.min(eligible,x.ends.filter(e=>e<=position+0.5).length);
     }
   });
+  const fraction=wordsTotal?wordsDone/wordsTotal:0;
   return {end,fraction,complete,total,unitDone,unitTotal};
 }
 function miniTxt(p,need,curP){ srcButton(curP); const fin=TOTAL-p<3;
@@ -625,7 +710,7 @@ function update(){ const lm=leftMs(); if(FREE){ $('clock').textContent='--:--'; 
   const projected=goalProgress(p);
   $('fill').style.width=(projected.fraction*100)+'%';
   const box=$('parts'), keepX=box.scrollLeft; box.innerHTML=''; const OV={}; let nowEl=null; let ovDone=0, ovN=0, ovD=0, ovT=0;
-  PB.forEach(x=>{ const i=document.createElement('i'); const px=posFor(x,p), q=Math.max(0,Math.min(x.z-x.a,px-x.a)), fr=q/Math.max(1,x.z-x.a); const uf=x.err?0:Math.min(1,q/x.W);
+  PB.forEach(x=>{ const i=document.createElement('i'); const px=furthestRead(x,p), q=Math.max(0,Math.min(x.z-x.a,px-x.a)), fr=q/Math.max(1,x.z-x.a); const uf=x.err?0:Math.min(1,q/x.W);
     const whole=x.G==null||x.S+x.G>=x.W-2, v=fr>=0.98&&whole?1:uf; const dn=!x.err&&v>=0.98; const cn=x.ends?Math.min(x.ut,x.ends.filter(e=>e<=px+0.5).length):0; if(!x.err&&x.p!=='mincha'){ ovN++; ovT+=x.z-x.a; ovD+=dn?x.z-x.a:Math.max(q,x.rsC-x.a); if(dn) ovDone++; if(x.ut){ const k=x.un||''; OV[k]=OV[k]||[0,0]; OV[k][0]+=dn?x.ut:Math.max(cn,x.us); OV[k][1]+=x.ut; } }
     if(!x.err&&x.p!=='mincha') shadeReadPart(x,px,dn||(x.p==='korb'?getProgress('korbanot',isoDate(today)):wkFrac(x.p))>=1);
     // the row on top: only what's still ahead - not what's done, not what dropped for lack of time - each with its time
@@ -666,7 +751,7 @@ if(UNITS.some(u=>/^chu:/.test(u.id))||MORE.some(id=>/^chu:/.test(id))){ $('rashi
 $('rashiBtn').onclick=()=>{ const p=curPos; RASHI=!RASHI; lsSet('rashi-v1',RASHI); root.classList.toggle('norashi',!RASHI); $('rashiLbl').textContent=RASHI?'מוצג':'מוסתר'; if(ready){ measure(); scrollToPos(p); update(); } toast(RASHI?'רש״י מוצג':'רש״י מוסתר'); };
 const FSZ=[19,23,27,31]; let FS=lsGet('sess-fs-v1',23); root.style.setProperty('--fs',(FS*K)+'px');
 $('font').onclick=()=>{ const p=curPos; FS=FSZ[(FSZ.indexOf(FS)+1)%FSZ.length]; lsSet('sess-fs-v1',FS); root.style.setProperty('--fs',(FS*K)+'px'); if(ready){ measure(); scrollToPos(p); update(); } toast('גודל אותיות: '+(FSZ.indexOf(FS)+1)+' מתוך '+FSZ.length); };
-$('navBtn').onclick=openNav; $('navX').onclick=closeNav; $('nav').onclick=e=>{ if(e.target.id==='nav') closeNav(); };
+$('navBtn').onclick=$('navCompact').onclick=openNav; $('navX').onclick=closeNav; $('nav').onclick=e=>{ if(e.target.id==='nav') closeNav(); };
 $('hdrTgl').onclick=()=>setHdr(!HMIN); $('mini').onclick=()=>setHdr(false);
 setHdr(HMIN);
 addEventListener('scroll',()=>{ if(!ready) return; curPos=posFromScroll(); reach(curPos); if(curPos>maxPos) maxPos=curPos; $('backBtn').hidden=maxPos-curPos<15; },{passive:true});
