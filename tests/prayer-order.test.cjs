@@ -1,0 +1,107 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const memory = new Map();
+const storage = {
+  getItem: key => memory.has(key) ? memory.get(key) : null,
+  setItem: (key, value) => memory.set(key, String(value)),
+  removeItem: key => memory.delete(key),
+};
+const context = {
+  console, Intl, Date, URL, encodeURIComponent, decodeURIComponent,
+  setTimeout, clearTimeout, AbortController,
+  localStorage: storage, sessionStorage: storage,
+  matchMedia: () => ({matches: false}), screen: {width: 390, height: 844}, innerWidth: 390,
+  document: {documentElement: {style: {setProperty() {}}, setAttribute() {}}},
+};
+context.window = context;
+vm.createContext(context);
+const source = fs.readFileSync(path.join(__dirname, '..', 'common.js'), 'utf8');
+vm.runInContext(source + `
+  globalThis.prayerTest = {tflCtx, tflSections, tflFilter, tpToday, tflPieceSegments, tflPlain, tflPublicLabel, tflInline, tflAddNameVerses};
+`, context);
+const api = context.prayerTest;
+
+const roshChodeshChanukah = new Date(2026, 11, 10, 12);
+const rc = api.tflCtx('shacharit', roshChodeshChanukah);
+assert.equal(rc.rc, true);
+assert.equal(rc.chan, 6);
+assert.equal(rc.hallel, 'full');
+
+const sections = Array.from(api.tflSections('shacharit', rc));
+assert.deepEqual(
+  sections.slice(sections.indexOf('Shacharit, The Amidah') + 1),
+  ['Hallel', 'Shacharit, Song of the Day', 'Shacharit, Torah Reading',
+    'Shacharit, Ashrei Uva LeZion', 'Shacharit, Rabbenu Tam', 'Rosh Chodesh',
+    'Shacharit, Kaveh', 'Shacharit, Aleinu', 'Shacharit, Six Remembrances']
+);
+
+const regularRoshChodesh = api.tflCtx('shacharit', new Date(2027, 1, 8, 12));
+assert.equal(regularRoshChodesh.rc, true);
+assert.equal(regularRoshChodesh.chan, 0);
+assert.equal(regularRoshChodesh.hallel, 'half');
+
+const yaaleh = api.tflInline('בְּיוֹם <small>בראש חדש:</small> רֹאשׁ הַחֹדֶשׁ הַזֶּה. <small>בחוה״מ פסח:</small> חַג הַמַּצּוֹת הַזֶּה. <small>בחוה״מ סוכות:</small> חַג הַסֻּכּוֹת הַזֶּה. זָכְרֵנוּ יְיָ אֱלֹהֵינוּ בּוֹ לְטוֹבָה. וּפָקְדֵנוּ בוֹ לִבְרָכָה. וְהוֹשִׁיעֵנוּ בוֹ לְחַיִּים טוֹבִים.', rc);
+assert.match(api.tflPlain(yaaleh), /ראש החדש הזה\. זכרנו .* ופקדנו .* והושיענו/);
+assert.equal(/חג המצות|חג הסכות/.test(api.tflPlain(yaaleh)), false);
+
+storage.setItem('personal-verses-v1', JSON.stringify({names:[{
+  name:'יוסף', text:'יִשְׂמַח לֵב מְבַקְשֵׁי יְיָ:', heRef:'תהלים ק״ה:ג׳'
+}]}));
+const amidahWithVerses = Array.from(api.tflAddNameVerses('The Amidah', [
+  'יִהְיוּ לְרָצוֹן אִמְרֵי פִי:',
+  'אֱלֹהַי נְצֹר לְשׁוֹנִי מֵרָע. יִהְיוּ לְרָצוֹן אִמְרֵי פִי:'
+]));
+const amidahText = api.tflPlain(amidahWithVerses.join(' '));
+assert.equal((amidahText.match(/יהיו לרצון/g) || []).length, 2);
+assert.match(amidahText, /מאור עינים .* מה טבו .* הפסוק האישי .* ישמח לב .* יהיו לרצון/);
+storage.removeItem('personal-verses-v1');
+
+const songSource = [
+  '<small>בימים שאין אומרים תחנון אין אומרים תפלה לדוד:</small>',
+  'תפלה לדוד', 'בית יעקב', 'יהי', 'שיר המעלות', 'שיר של יום',
+  '<small>בראשון בשבת:</small> הַיּוֹם יוֹם רִאשׁוֹן בַּשַּׁבָּת',
+  'מזמור של יום ראשון',
+  '<small>בחמישי בשבת:</small> הַיּוֹם יוֹם חֲמִישִׁי בַּשַּׁבָּת',
+  'מזמור של יום חמישי', 'הוֹשִׁיעֵנוּ יי אלהינו',
+  '<small>קדיש יתום:</small>', 'יִתְגַּדַּל וְיִתְקַדַּשׁ שְׁמֵהּ רַבָּא',
+  '<small>בראש חדש אחר שיר של יום אומרים:</small>', 'בָּרְכִי נַפְשִׁי את יי',
+  '<small>קדיש יתום:</small>', 'יִתְגַּדַּל וְיִתְקַדַּשׁ שְׁמֵהּ רַבָּא',
+];
+const song = Array.from(api.tflFilter('Song of the Day', songSource, rc));
+assert.equal(song.some(s => /בית יעקב|שיר המעלות/.test(api.tflPlain(s))), false);
+assert.match(api.tflPlain(song[0]), /^היום יום חמישי בשבת/);
+assert.equal(api.tflPieceSegments('song', song, rc).length, 2);
+assert.match(api.tflPlain(api.tflPieceSegments('hoshienu', song, rc)[0]), /^הושיענו /);
+assert.match(api.tflPlain(api.tflPieceSegments('barchi', song, rc)[0]), /^ברכי נפשי /);
+assert.equal(api.tflPieceSegments('hoshienu', song, rc).some(s => api.tflPublicLabel('Song of the Day', s) === 'קדיש (במנין)'), true);
+assert.equal(api.tflPieceSegments('barchi', song, rc).some(s => api.tflPublicLabel('Song of the Day', s) === 'קדיש (במנין)'), true);
+
+const hallel = Array.from(api.tflFilter('Hallel', [
+  '<b>הוֹדוּ לַייָ כִּי־טוֹב כִּי לְעוֹלָם חַסְדּוֹ:</b>',
+  '<b>יֹאמַר־נָא יִשְׂרָאֵל כִּי לְעוֹלָם חַסְדּוֹ:</b>',
+  '<b>יֹאמְרוּ־נָא בֵית־אַהֲרֹן כִּי לְעוֹלָם חַסְדּוֹ:</b>',
+  '<b>יֹאמְרוּ־נָא יִרְאֵי יְיָ כִּי לְעוֹלָם חַסְדּוֹ:</b>',
+  'אוֹדְךָ כִּי עֲנִיתָנִי: <small>אודך</small> אֶבֶן מָאֲסוּ הַבּוֹנִים: <small>אבן</small> מֵאֵת יְיָ הָיְתָה זֹּאת: <small>מאת</small> זֶה־הַיּוֹם עָשָׂה יְיָ: <small>זה</small>',
+  '<b>בָּרוּךְ</b> הַבָּא בְּשֵׁם יְיָ: <small>ברוך</small> אֵל יְיָ וַיָּאֶר לָנוּ: <small>אל יי</small> אֵלִי אַתָּה וְאוֹדֶךָ: <small>אלי אתה</small> הוֹדוּ לַייָ כִּי־טוֹב: <small>הודו ליי</small>',
+  'וְאַבְרָהָם זָקֵן בָּא בַּיָּמִים וַייָ בֵּרַךְ אֶת־אַבְרָהָם בַּכֹּל:',
+  '<small>ויאמר</small> זבדיה ישמרני ויחייני. <small>כל זה יאמר ג׳ פעמים.</small>',
+], rc));
+assert.equal(hallel.filter(s => /^הודו ליי כי טוב/.test(api.tflPlain(s))).length, 4);
+for (const start of ['אודך כי עניתני', 'אבן מאסו הבונים', 'מאת יי היתה זאת', 'זה היום עשה יי', 'ברוך הבא בשם יי', 'אל יי ויאר לנו', 'אלי אתה ואודך']) {
+  assert.equal((api.tflPlain(hallel.join(' ')).match(new RegExp(start, 'g')) || []).length, 2, start);
+}
+assert.equal((api.tflPlain(hallel.join(' ')).match(/הודו ליי כי טוב/g) || []).length, 6);
+assert.equal((api.tflPlain(hallel.join(' ')).match(/ואברהם זקן/g) || []).length, 3);
+assert.equal(/<small>\s*(אודך|אבן|מאת|זה|ברוך|אל יי|אלי אתה|הודו ליי)\s*<\/small>/.test(hallel.join(' ')), false);
+
+const pieceKeys = Array.from(api.tpToday(roshChodeshChanukah), p => p[0]);
+assert.deepEqual(
+  pieceKeys.slice(pieceKeys.indexOf('s_hallel'), pieceKeys.indexOf('s_zchirot') + 1),
+  ['s_hallel', 's_shir', 's_hoshienu', 's_barchi', 's_torah', 's_ashrei', 's_uva',
+    's_rt', 's_musaf', 's_kaveh', 's_ein', 's_aleinu', 's_zchirot']
+);
+
+console.log('Rosh Chodesh prayer order tests passed');

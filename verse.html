@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="he" dir="rtl" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#181b2b">
+<title>פסוק לפי השם</title>
+<style>
+:root{--bg:#181b2b;--sf:#22263a;--sf2:#2a2f47;--ln:#3a3f58;--ink:#ecebe4;--mut:#a3a9c0;--gold:#d9ad55;--paper:#efe6d1;--text:#1f1a12;--ui:"Assistant","Segoe UI",Arial,sans-serif;--serif:"Frank Ruhl Libre","David",serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ui);min-height:100vh}button,input,a{font:inherit;color:inherit}button,a{cursor:pointer}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + .8rem) 1rem .8rem;display:flex;align-items:center;gap:.8rem;border-bottom:1px solid #2e3350}header a{width:2.75rem;height:2.75rem;display:grid;place-items:center;border:1px solid var(--ln);border-radius:.8rem;text-decoration:none;font-size:1.4rem}header h1{margin:0;font-family:var(--serif);font-size:1.65rem}
+main{max-width:42rem;margin:0 auto;padding:1rem 1rem calc(2rem + env(safe-area-inset-bottom,0px))}.card{background:var(--sf);border:1px solid #2e3350;border-radius:1rem;padding:1rem;margin-bottom:.8rem}.card h2{margin:0 0 .35rem;font-family:var(--serif);font-size:1.25rem}.note{color:var(--mut);font-size:.88rem;line-height:1.55}.rebbe{font-family:var(--serif);font-size:1.1rem;line-height:1.7;padding:.55rem 0;border-top:1px solid #343952}.rebbe:first-of-type{border-top:0}.rebbe small{display:block;color:var(--gold);font-family:var(--ui);font-size:.78rem}
+label[for=name]{display:block;font-weight:700;margin-bottom:.35rem}input[type=text]{width:100%;min-height:3.2rem;border:1px solid var(--ln);background:#151827;border-radius:.8rem;padding:.65rem .8rem;font-size:1.1rem}#status{min-height:1.4rem;margin-top:.5rem;color:var(--mut);font-size:.85rem}
+.group{margin-top:1rem}.group h2{margin:0 .2rem .5rem;font-family:var(--serif);font-size:1.25rem}.group h2 small{font-family:var(--ui);font-size:.78rem;color:var(--mut);font-weight:400}.candidate{display:block;background:var(--paper);color:var(--text);border:2px solid transparent;border-radius:.9rem;padding:.8rem .85rem;margin-bottom:.55rem;cursor:pointer}.candidate:has(input:checked){border-color:var(--gold);box-shadow:0 0 0 1px #8f6d2e}.candidate input{width:1.2rem;height:1.2rem;accent-color:#8f6d2e;vertical-align:top;margin:.25rem 0 0 .55rem}.verse{font-family:var(--serif);font-size:1.08rem;line-height:1.65}.ref{display:block;font-size:.78rem;color:#746341;margin:.25rem 1.8rem 0 0}
+.actions{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 20%);padding:1.4rem 0 calc(.4rem + env(safe-area-inset-bottom,0px));display:flex;gap:.55rem}.btn{min-height:3.1rem;border:1px solid var(--ln);border-radius:.8rem;background:var(--sf2);padding:0 1rem;font-weight:700}.btn.main{flex:1;background:var(--gold);border-color:var(--gold);color:#241c08}.btn:disabled{opacity:.4}.empty{border:1px dashed var(--ln);border-radius:.9rem;padding:1rem;color:var(--mut);text-align:center;line-height:1.5}
+</style>
+</head>
+<body>
+<header><a href="index.html#pray" aria-label="חזרה לתפילה">‹</a><h1>פסוק לפי השם</h1></header>
+<main>
+  <section class="card">
+    <h2>פסוקי הרבי</h2>
+    <div class="note">נאמרים לפני הפסוק האישי, קודם „יהיו לרצון” האחרון.</div>
+    <div class="rebbe"><small>מנחם · משלי ט״ו:ל׳</small>מְאוֹר־עֵינַיִם יְשַׂמַּח־לֵב, שְׁמוּעָה טוֹבָה תְּדַשֶּׁן־עָצֶם:</div>
+    <div class="rebbe"><small>מענדל · במדבר כ״ד:ה׳</small>מַה־טֹּבוּ אֹהָלֶיךָ יַעֲקֹב, מִשְׁכְּנֹתֶיךָ יִשְׂרָאֵל:</div>
+  </section>
+  <section class="card">
+    <label for="name">השם הפרטי בעברית</label>
+    <input id="name" type="text" inputmode="text" autocomplete="name" placeholder="לדוגמה: יוסף יצחק" aria-describedby="hint status">
+    <div id="hint" class="note">אפשר לכתוב כמה שמות. לכל שם יוצגו כל פסוקי התנ״ך שמתחילים באות הראשונה ומסתיימים באות האחרונה.</div>
+    <div id="status" role="status" aria-live="polite"></div>
+  </section>
+  <div id="results"></div>
+  <div class="actions"><button class="btn main" id="save" type="button" disabled>שמירת הפסוק האישי</button><button class="btn" id="clear" type="button">ניקוי</button></div>
+</main>
+<script src="common.js?v=ui20261213a"></script>
+<script>
+const $=id=>document.getElementById(id), FINAL={כ:'ך',מ:'ם',נ:'ן',פ:'ף',צ:'ץ'}, OPEN={ך:'כ',ם:'מ',ן:'נ',ף:'פ',ץ:'צ'};
+let CORPUS=null, timer=null, choices=new Map(); const saved=personalVerses();
+const namesOf=s=>String(s||'').split(/[\s־-]+/).map(x=>x.replace(/[^א-ת]/g,'')).filter(Boolean).slice(0,5);
+function edge(name){ const a=[...name]; return (OPEN[a[0]]||a[0])+(FINAL[a[a.length-1]]||a[a.length-1]); }
+async function corpus(){ if(CORPUS) return CORPUS; $('status').textContent='טוען את מאגר פסוקי התנ״ך…'; const r=await fetch('name-verses.json'); if(!r.ok) throw new Error('HTTP '+r.status); CORPUS=(await r.json()).groups; return CORPUS; }
+function candidate(name,v,idx){ const verseText=String(v.t||'').replace(/&(?:nbsp|thinsp);/g,' '), label=document.createElement('label'); label.className='candidate'; const radio=document.createElement('input'); radio.type='radio'; radio.name='verse-'+idx; radio.value=v.r; const text=document.createElement('span'); text.className='verse'; text.textContent=verseText; const ref=document.createElement('small'); ref.className='ref'; ref.textContent=v.h; label.append(radio,text,ref); radio.onchange=()=>{ choices.set(idx,{name,text:verseText,ref:v.r,heRef:v.h}); updateSave(); }; return label; }
+function updateSave(){ const n=namesOf($('name').value); $('save').disabled=!n.length||n.some((_,i)=>!choices.has(i)); }
+async function search(){ const names=namesOf($('name').value), box=$('results'); box.innerHTML=''; choices=new Map(); if(!names.length){ $('status').textContent=''; updateSave(); return; }
+  try{ const groups=await corpus(); let total=0; names.forEach((name,idx)=>{ const key=edge(name), list=groups[key]||[]; total+=list.length; const sec=document.createElement('section'); sec.className='group'; const h=document.createElement('h2'); h.innerHTML=name+' <small>'+key[0]+'–'+key[1]+' · '+list.length+' פסוקים</small>'; sec.appendChild(h);
+      if(!list.length){ const e=document.createElement('div'); e.className='empty'; e.textContent='לא נמצאו פסוקים מתאימים לשם הזה.'; sec.appendChild(e); }
+      list.forEach(v=>{ const el=candidate(name,v,idx); const old=saved.find(x=>x.name===name&&(x.ref===v.r||x.r===v.r)); if(old){ const verseText=String(v.t||'').replace(/&(?:nbsp|thinsp);/g,' '); el.querySelector('input').checked=true; choices.set(idx,{name,text:verseText,ref:v.r,heRef:v.h}); } sec.appendChild(el); }); box.appendChild(sec); });
+    $('status').textContent='נמצאו '+total+' פסוקים. בחר פסוק אחד לכל שם.'; updateSave();
+  }catch(e){ $('status').textContent='לא הצלחתי לטעון את מאגר הפסוקים. נסה שוב כשיש חיבור לרשת.'; box.innerHTML='<div class="empty">מאגר הפסוקים אינו זמין כרגע.</div>'; }
+}
+$('name').value=saved.map(x=>x.name).join(' '); $('name').addEventListener('input',()=>{ clearTimeout(timer); timer=setTimeout(search,250); });
+$('save').onclick=()=>{ const names=namesOf($('name').value), selected=names.map((_,i)=>choices.get(i)).filter(Boolean); if(selected.length!==names.length) return; lsSet('personal-verses-v1',{names:selected}); location.href='index.html#pray'; };
+$('clear').onclick=()=>{ $('name').value=''; choices.clear(); lsSet('personal-verses-v1',{names:[]}); $('results').innerHTML=''; $('status').textContent='הבחירה נמחקה.'; updateSave(); };
+if(saved.length) search();
+</script>
+</body>
+</html>
