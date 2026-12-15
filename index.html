@@ -116,7 +116,6 @@ details.sub>summary small{font-weight:400;color:var(--mut)}
 
 /* action area (today) */
 .act{position:fixed;inset:auto 0 calc(var(--navH) + env(safe-area-inset-bottom,0px)) 0;z-index:25;background:var(--bg2);border-top:1px solid var(--ln);padding:.6rem .9rem .65rem}
-.act-in{max-width:40rem;margin:0 auto}
 .tseg{display:flex;gap:.2rem;background:var(--sf);border-radius:.75rem;padding:.2rem}
 .tseg button{flex:1;min-height:2.6rem;border:0;background:transparent;color:var(--mut);border-radius:.6rem;font-size:.88rem;font-weight:600;padding:0 .2rem}
 .tseg button.on{background:var(--gold);color:#241c08}
@@ -233,7 +232,7 @@ body{background:var(--bg);letter-spacing:0}
 main{max-width:42rem;padding:0 1.05rem calc(var(--navH) + 2rem + env(safe-area-inset-bottom,0px))}
 body.v-today main{padding-bottom:calc(var(--navH) + 2rem + env(safe-area-inset-bottom,0px))}
 .act{display:none!important}
-body.v-plan main{padding-bottom:calc(var(--navH) + 13rem + env(safe-area-inset-bottom,0px))}
+body.v-plan main{padding-bottom:calc(var(--navH) + 5rem + env(safe-area-inset-bottom,0px))}
 .v-plan .act:not([hidden]){display:block!important}
 nav.tabs{inset:auto 1rem calc(.55rem + env(safe-area-inset-bottom,0px)) 1rem;max-width:40rem;margin:auto;border:1px solid color-mix(in srgb,var(--ln) 85%,transparent);border-radius:1.45rem;background:color-mix(in srgb,var(--sf) 94%,transparent);box-shadow:0 .55rem 1.6rem rgba(38,46,58,.12);padding:.25rem .3rem;overflow:hidden;backdrop-filter:blur(16px)}
 nav.tabs a{height:4rem;border-radius:1.05rem;font-size:.73rem;font-weight:700;color:#6f746d;gap:.1rem}
@@ -310,6 +309,56 @@ nav.tabs a.on{color:#2f78d0;background:#e8eff9}
 .v2-cycle-row{align-items:flex-start}.v2-cycle-row .b{color:#a04d3e;border-color:#d7aaa2}
 .v2-bulk-week{border-top:1px solid var(--ln);padding:.8rem .9rem}.v2-bulk-week:first-child{border-top:0}.v2-bulk-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem}.v2-bulk-head b{color:#243a57}.v2-bulk-actions{display:flex;gap:.35rem;flex-wrap:wrap}.v2-bulk-actions .b{min-height:2rem}.v2-bulk-scope{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.5rem;border-top:1px dashed var(--ln);padding:.55rem 0;margin-top:.55rem}.v2-bulk-scope small{display:block;color:var(--mut)}.v2-bulk-scope .v2-bulk-actions{justify-content:flex-end}
 [data-theme="dark"] .v2-bulk-head b{color:var(--ink)}
+
+/* Personal study plan */
+.v-plan{--plan-link:#245e9b;--plan-muted:#596358;--plan-start:#526f25;--plan-start-text:#fff}
+[data-theme="dark"] .v-plan{--plan-link:#a6ccfa;--plan-muted:var(--mut);--plan-start:#bbd17c;--plan-start-text:#202913}
+.plan-page{padding-top:.35rem}
+.plan-shortcuts{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:1.2rem}
+.plan-shortcuts :is(button,a){display:inline-flex;align-items:center;justify-content:center;min-height:2.65rem;border:1px solid var(--ln);border-radius:.8rem;background:var(--sf);padding:.45rem .65rem;color:var(--plan-link);font-weight:700;font-size:.88rem;text-decoration:none;text-align:center}
+.plan-shortcuts button:first-child{background:var(--gold2);border-color:transparent}
+.plan-title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.2rem .55rem;margin:1rem 0 .45rem}
+.plan-title h2{margin:0;font:800 1.05rem/1.4 var(--ui)}
+.plan-title .acts{display:flex;flex-wrap:wrap;gap:.3rem}
+.plan-title .acts .b{color:var(--plan-link)}
+.plan-list{border:1px solid var(--ln);border-radius:1rem;background:var(--sf);box-shadow:0 .2rem .8rem rgba(38,46,58,.04)}
+.plan-list .prow{position:relative;margin:0;border:0;border-radius:0;background:transparent;padding:.35rem .45rem;gap:.4rem;min-height:3.4rem}
+.plan-list .prow+.prow,.plan-list .cut+.prow{border-top:1px solid var(--ln)}
+.plan-list .prow.drag{background:var(--gold2);border-radius:.65rem}
+.plan-list .prow.below{opacity:1}
+.plan-list .prow.below .nm b{color:var(--mut)}
+.plan-list .prow .cb.on{background:var(--gold2);border-color:transparent;color:var(--plan-link)}
+.plan-list .prow .cb svg{stroke:currentColor}
+.plan-list .prow .hd{color:var(--mut)}
+.plan-list .cut{margin:.2rem .65rem}
+.plan-empty{margin:0;padding:.85rem 1rem;color:var(--mut);font-size:.9rem}
+.plan-catalog .grp>summary{min-height:3.2rem}
+.plan-catalog .grp>summary small{margin-inline-start:auto}
+.plan-catalog .grp>summary .ch{margin-inline-start:.25rem}
+.plan-catalog details.sub>summary,.plan-catalog .subh{background:var(--sf2);color:var(--ink)}
+.plan-catalog :is(summary small,.arow small,.tm){color:var(--plan-muted)}
+.plan-catalog details.sub>summary::after{content:"‹";margin-inline-start:auto;color:var(--mut)}
+.plan-catalog details.sub[open]>summary::after{transform:rotate(-90deg)}
+.plan-catalog details.sub[open]>summary{color:var(--plan-link)}
+.plan-catalog .subh{justify-content:flex-start;flex-wrap:wrap}
+.plan-catalog .subh button{color:var(--plan-link)}
+.plan-catalog .arow button.cb{width:2rem;height:2rem;border:0;border-radius:.65rem;background:var(--gold2);color:var(--plan-link);font-size:1.25rem;line-height:1}
+.plan-catalog .arow .nm{line-height:1.25}
+
+.v-plan .act{inset:auto 1.05rem calc(var(--navH) + .55rem + env(safe-area-inset-bottom,0px)) 1.05rem;max-width:39.9rem;margin-inline:auto;padding:0;border:0;background:transparent}
+.plan-dock{display:flex;align-items:center;gap:.55rem;position:relative;border:1px solid var(--ln);border-radius:1rem;background:var(--sf);padding:.35rem;box-shadow:0 .3rem 1rem rgba(38,46,58,.1)}
+.plan-dock .go{flex:1;margin:0;min-height:2.75rem;border-radius:.75rem;padding:.35rem .55rem;background:var(--plan-start);color:var(--plan-start-text);font-size:1rem;line-height:1.2}
+.plan-dock .go small{font-size:.79rem}
+.plan-dock .go:disabled{opacity:1;background:var(--sf2);color:var(--plan-muted)}
+.plan-time>summary{display:flex;align-items:center;gap:.35rem;list-style:none;min-height:2.75rem;border-radius:.75rem;padding:.35rem .62rem;color:var(--plan-link);font-weight:700;cursor:pointer;white-space:nowrap}
+.plan-time>summary::-webkit-details-marker{display:none}
+.plan-time>summary svg{width:1.05rem;height:1.05rem}
+.plan-time[open]>summary{background:var(--gold2)}
+.plan-time-panel{position:absolute;inset:auto 0 calc(100% + .45rem);max-height:calc(100dvh - var(--navH) - 5rem);overflow:auto;background:var(--sf);border:1px solid var(--ln2);border-radius:1rem;padding:.7rem;box-shadow:0 .45rem 1.5rem rgba(38,46,58,.17)}
+.plan-time-panel .tseg{background:var(--sf2)}
+.plan-time-panel :is(.tseg button,.sumL){color:var(--plan-muted)}
+.plan-time-panel .tseg button.on{background:var(--gold2);color:var(--plan-link)}
+.plan-time-panel .tctl button.on{color:var(--plan-link)}
 @media (min-width:36rem){.v2-stats{grid-template-columns:repeat(4,1fr)}.v2-stat-card.wide{grid-column:auto}.v2-hubs{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
@@ -328,12 +377,17 @@ nav.tabs a.on{color:#2f78d0;background:#e8eff9}
   <section id="v-progress" class="view" hidden></section>
   <section id="v-settings" class="view" hidden></section>
 </main>
-<div class="act" id="act" hidden><div class="act-in">
-  <input type="time" id="uNative" tabindex="-1" aria-hidden="true" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;inset:auto auto 0 0">
-  <div class="tseg" id="tseg"><button data-m="open">חופשי</button><button data-m="dur">משך</button><button data-m="until">עד שעה</button><button data-m="free">כל הקטעים</button></div>
-  <div class="tctl" id="tctl"></div>
-  <div class="sumL" id="sumL"></div>
-  <button class="go" id="go">▶ התחל</button>
+<div class="act" id="act" hidden><div class="plan-dock">
+  <button class="go" id="go" type="button">התחל ללמוד</button>
+  <details class="plan-time" id="planTime">
+    <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>זמן לימוד</summary>
+    <div class="plan-time-panel">
+      <input type="time" id="uNative" tabindex="-1" aria-hidden="true" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;inset:auto auto 0 0">
+      <div class="tseg" id="tseg"><button type="button" data-m="open">חופשי</button><button type="button" data-m="dur">משך</button><button type="button" data-m="until">עד שעה</button><button type="button" data-m="free">כל הקטעים</button></div>
+      <div class="tctl" id="tctl"></div>
+      <div class="sumL" id="sumL" aria-live="polite"></div>
+    </div>
+  </details>
 </div></div>
 <nav class="tabs" id="tabs">
   <a href="#today" data-v="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>היום</a>
@@ -588,6 +642,7 @@ function go(v){ if(location.hash!=='#'+v) location.hash=v; else showView(); }
 function showView(){ let v=(location.hash||'#today').slice(1).split('&')[0]; if(!TITLES[v]) v='today'; VIEW=v;
   document.querySelectorAll('.view').forEach(s=>{ s.hidden=s.id!=='v-'+v; });
   document.body.className='v-'+v; $('act').hidden=v!=='plan'; $('title').textContent=TITLES[v];
+  if(v!=='plan')$('planTime').open=false;
   $('backS').hidden=v!=='settings'&&v!=='plan'; $('gear').hidden=v==='settings';
   document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===(v==='plan'?'today':v)));
   renderView(); }
@@ -687,31 +742,29 @@ const keepOpen=(key,el)=>{ el.open=OPENG.has(key); el.addEventListener('toggle',
 /* Personal plan – selected lessons in their reading order */
 function renderPlan(){
   const box=$('v-plan'), L=layout(), {rows,cut}=L;
-  box.innerHTML='<div class="v2-page"></div>';
+  box.innerHTML='<div class="v2-page plan-page"></div>';
   const page=box.firstElementChild;
-  const intro=document.createElement('div');intro.className='card';
-  intro.innerHTML='<h2>בנה את הלימוד שלך</h2><p class="what">בחר קטעים והעבר אותם למקום הרצוי ברשימה. התוכנית נשמרת להיום.</p><div class="study-tracking-actions"></div>';
-  const quick=intro.querySelector('.study-tracking-actions');
+  const quick=document.createElement('div');quick.className='plan-shortcuts';
   quick.append(
-    studyButton('קרבנות בתחילת הלימוד',()=>queuePlanIds(['korb'],true), 'b main sm'),
+    studyButton('קרבנות בתחילת הלימוד',()=>queuePlanIds(['korb'],true)),
     studyButton('בחירת השלמות',()=>go('makeup'))
   );
   const personal=personalPlanLesson();
   if(personal&&personal.f<.999&&!L.ids.includes(personal.id)){
     quick.appendChild(studyButton('הוסף פרקי תהילים אישיים',()=>queuePlanIds([personal.id])));
   }
-  const edit=document.createElement('a');edit.className='b sm';edit.href='tehillim.html#personal';
+  const edit=document.createElement('a');edit.href='tehillim.html#personal';
   edit.textContent=personal?'עריכת פרקים אישיים':'הגדרת פרקי תהילים אישיים';
-  quick.appendChild(edit);page.appendChild(intro);
+  quick.appendChild(edit);page.appendChild(quick);
 
-  const sec=document.createElement('div');sec.className='sec';
-  sec.innerHTML='<span>סדר הלימוד</span><span class="acts"></span>';
+  const sec=document.createElement('div');sec.className='plan-title';
+  sec.innerHTML='<h2>סדר הלימוד</h2><span class="acts"></span>';
   const actions=sec.querySelector('.acts');
   if(rows.length)actions.appendChild(studyButton('נקה רשימה',()=>{setSel([]);renderView();},'b ghost sm'));
   if(isCustom())actions.appendChild(studyButton('שיעורי היום',()=>{resetSel();renderView();},'b ghost sm'));
   page.appendChild(sec);
-  const list=document.createElement('div');list.className='plist';page.appendChild(list);
-  if(!rows.length)list.innerHTML='<div class="empty">בחר קטעים מהרשימה למטה.</div>';
+  const list=document.createElement('div');list.className='plist plan-list';page.appendChild(list);
+  if(!rows.length)list.innerHTML='<p class="plan-empty">לחץ על + ליד קטע כדי להוסיף אותו לתוכנית.</p>';
   const limit=!P.free&&!P.open;
   rows.forEach((r,i)=>{
     if(limit&&i===cut&&cut>0)list.appendChild(cutLine(L));
@@ -724,7 +777,8 @@ function renderPlan(){
     dragHandle(row.querySelector('.hd'),row,list);
     list.appendChild(row);
   });
-  renderAdd(page,L);
+  const catalog=document.createElement('div');catalog.className='plan-catalog';
+  renderAdd(catalog,L);page.appendChild(catalog);
   renderBottom(L);
 }
 function cutLine(L){ const d=document.createElement('div'); d.className='cut';
@@ -742,30 +796,30 @@ function dragHandle(h,row,list){ h.addEventListener('pointerdown',e=>{ e.prevent
     h.addEventListener('pointermove',mv); h.addEventListener('pointerup',up); h.addEventListener('pointercancel',up); }); }
 // everything not in the plan, by kind – tick to add
 function renderAdd(box,L){ const inP=new Set(L.rows.map(r=>r.u.id)); const open=L.all.filter(u=>u.f<1&&!inP.has(u.id)&&(u.g!==1||inStudyTracking(u)));
-  const sec=document.createElement('div'); sec.className='sec'; sec.innerHTML='<span>להוסיף לתוכנית</span>'; box.appendChild(sec);
+  const sec=document.createElement('div'); sec.className='plan-title'; sec.innerHTML='<h2>הוספת קטעים</h2>'; box.appendChild(sec);
   const arow=(par,u,extra)=>{ const r=document.createElement('div'); r.className='arow';
-    r.innerHTML='<button class="cb" type="button" aria-label="להוסיף לתוכנית"></button><button class="nm" type="button">'+esc(u.name)+(extra||subTxt(u)?'<small>'+esc(extra||subTxt(u))+'</small>':'')+'</button><span class="tm">'+(u.est?'כ־':'')+tmTxt(u.rem)+'</span>';
+    r.innerHTML='<button class="cb" type="button" aria-label="הוסף לתוכנית: '+esc(u.name)+'">+</button><button class="nm" type="button">'+esc(u.name)+(extra||subTxt(u)?'<small>'+esc(extra||subTxt(u))+'</small>':'')+'</button><span class="tm">'+(u.est?'כ־':'')+tmTxt(u.rem)+'</span>';
     r.querySelector('.cb').onclick=()=>{ addToPlan([u.id]); renderView(); toast('נוסף לתוכנית: '+u.name); };
     r.querySelector('.nm').onclick=()=>sheet(u.name,[['+ להוסיף לסוף התוכנית',()=>{ addToPlan([u.id]); renderView(); }],['⤒ להוסיף לראש התוכנית',()=>{ addToPlan([u.id],true); renderView(); }],['▶ לפתוח עכשיו רק את זה',()=>openOne(u)],[u.korb||u.g===5?'✓ כבר אמרתי – לסמן':'✓ כבר למדתי – לסמן',()=>markDone(u)]]);
     par.appendChild(r); return r; };
   const grp=(key,title,n,mins)=>{ const d=document.createElement('details'); d.className='grp'; d.innerHTML='<summary>'+title+' <small>'+(n?n+(mins!=null?' · כ־'+fmtMin(mins):''):'')+'</small><span class="ch">‹</span></summary>'; keepOpen(key,d); box.appendChild(d); return d; };
   const sumM=L=>mm(L.reduce((a,u)=>a+u.rem,0));
+  // today's
+  const td=open.filter(u=>u.g===0); if(td.length){ const g=grp('today','שיעורי היום',td.length,sumM(td)); td.forEach(u=>arow(g,u)); }
   // prayer
   if(H.prayPick!==0){ const pr=open.filter(u=>u.g===5||u.korb); if(pr.length){ const g=grp('pray','תפילה',pr.length); const ck=curKind();
     const kinds=['shacharit','mincha','maariv','shema'].sort((a,b)=>(a===ck?-1:0)-(b===ck?-1:0));
     kinds.forEach(k=>{ const L2=pr.filter(u=>u.korb?k==='mincha':u.tp===TFLNAME[k]); if(!L2.length) return;
       const sd=document.createElement('details'); sd.className='sub'; sd.innerHTML='<summary>'+TFLNAME[k]+(k===ck?' <small>· עכשיו</small>':'')+' <small>('+L2.length+')</small></summary>'; keepOpen('pray:'+k,sd); if(k===ck&&!OPENG.has('pray:'+k+':x')) sd.open=sd.open||false; g.appendChild(sd);
       L2.sort((a,b)=>(/^tfl:/.test(a.id)?-1:0)-(/^tfl:/.test(b.id)?-1:0)).forEach(u=>arow(sd,u)); }); } }
-  // today's
-  const td=open.filter(u=>u.g===0); if(td.length){ const g=grp('today','שיעורי היום',td.length,sumM(td)); td.forEach(u=>arow(g,u)); }
   // make-up, by subject
   const mk=open.filter(u=>u.g===1); if(mk.length){ const g=grp('mk','השלמות',mk.length,sumM(mk)); const G=new Map();
     mk.forEach(u=>{ const k=makeupTrack(u); if(!G.has(k)) G.set(k,[]); G.get(k).push(u); });
     G.forEach((Lk,k)=>{ Lk.sort(byDay); const wkL=Lk.filter(u=>u.cur); const nm=makeupTrackLabel(k);
       const sd=document.createElement('details'); sd.className='sub'; sd.innerHTML='<summary>'+esc(nm)+' <small>· '+Lk.length+' · כ־'+fmtMin(sumM(Lk))+'</small></summary>'; keepOpen('mk:'+k,sd); g.appendChild(sd);
-      const hb=document.createElement('div'); hb.className='subh'; hb.innerHTML='<small>להוסיף לתוכנית:</small><span style="display:flex;gap:.3rem"></span>'; const sp=hb.querySelector('span');
-      if(wkL.length&&wkL.length<Lk.length){ const b=document.createElement('button'); b.className='b sm'; b.textContent='השבוע ('+wkL.length+')'; b.onclick=()=>{ addToPlan(wkL.map(u=>u.id)); renderView(); toast('נוספו '+wkL.length+' ימים של '+nm); }; sp.appendChild(b); }
-      const b=document.createElement('button'); b.className='b sm'; b.textContent=(wkL.length<Lk.length?'הכל':'כולם')+' ('+Lk.length+')'; b.onclick=()=>{ addToPlan(Lk.map(u=>u.id)); renderView(); toast('נוספו '+Lk.length+' ימים של '+nm); }; sp.appendChild(b);
+      const hb=document.createElement('div'); hb.className='subh';
+      if(wkL.length&&wkL.length<Lk.length){ const b=document.createElement('button'); b.className='b sm'; b.textContent='הוסף מהשבוע ('+wkL.length+')'; b.onclick=()=>{ addToPlan(wkL.map(u=>u.id)); renderView(); toast('נוספו '+wkL.length+' ימים של '+nm); }; hb.appendChild(b); }
+      const b=document.createElement('button'); b.className='b sm'; b.textContent='הוסף הכול ('+Lk.length+')'; b.onclick=()=>{ addToPlan(Lk.map(u=>u.id)); renderView(); toast('נוספו '+Lk.length+' ימים של '+nm); }; hb.appendChild(b);
       sd.appendChild(hb); Lk.forEach(u=>arow(sd,u,label(u)+(u.f>0?' · המשך':''))); }); }
   // more learning
   const more=open.filter(u=>u.g===2||u.g===3); const extra=open.filter(u=>u.g===4);
@@ -777,7 +831,7 @@ function renderAdd(box,L){ const inP=new Set(L.rows.map(r=>r.u.id)); const open=
   if(dn.length||kd){ const g=grp('done','✓ נלמד היום',dn.length+(kd?1:0)); dn.forEach(u=>{ const r=arow(g,u,'נלמד ✓'); const c=r.querySelector('.cb'); c.outerHTML='<span class="cb" style="background:var(--ok);border-color:var(--ok);display:grid;place-items:center">'+CHK+'</span>'; const nm=r.querySelector('.nm'); nm.onclick=()=>sheet(u.name,[['▶ לפתוח שוב',()=>openOne(u)],['↺ לבטל את הסימון',()=>{ resetLesson(u.id); dirty(); renderView(); }]]); });
     if(kd){ const r=arow(g,KORB(),'נאמרו ✓'); r.querySelector('.cb').remove(); r.querySelector('.nm').onclick=()=>sheet('קרבנות',[['↺ לבטל את הסימון',()=>{ setProgress('korbanot',isoDate(today),0); dirty(); renderView(); }]]); } } }
 function renderBottom(L){ const m=modeOf();
-  $('tseg').querySelectorAll('button').forEach(b=>{ b.classList.toggle('on',b.dataset.m===m); b.onclick=()=>setMode(b.dataset.m); });
+  $('tseg').querySelectorAll('button').forEach(b=>{ const selected=b.dataset.m===m; b.classList.toggle('on',selected); b.setAttribute('aria-pressed',String(selected)); b.onclick=()=>setMode(b.dataset.m); });
   const c=$('tctl'); c.innerHTML='';
   if(m==='dur'){ const TM=[10,15,20,30,45,60,90]; TM.forEach(x=>{ const b=document.createElement('button'); b.type='button'; b.textContent=x<60?x+' דק׳':x===60?'שעה':'שעה וחצי'; if(P.min===x) b.className='on'; b.onclick=()=>{ GOTMP=null; P.min=x; savePlan(); renderView(); }; c.appendChild(b); });
     const i=document.createElement('input'); i.type='number'; i.min=1; i.max=300; i.inputMode='numeric'; i.placeholder='אחר'; i.setAttribute('aria-label','מספר דקות אחר'); if(!TM.includes(P.min)) i.value=P.min; i.onchange=()=>{ const v=+i.value; if(v>0){ GOTMP=null; P.min=v; savePlan(); renderView(); } }; c.appendChild(i); }
@@ -799,7 +853,8 @@ function renderBottom(L){ const m=modeOf();
   if(L.rows.some(r=>r.u.est)&&m!=='open'&&!(m==='until'&&!P.until)) t+=' <span style="opacity:.8">(הערכה)</span>';
   $('sumL').innerHTML=t;
   const g=$('go'), n=m==='open'||m==='free'?L.rows.length:sel.length; g.disabled=!n||(m==='until'&&!P.until);
-  g.innerHTML=(PR()?'⏱ התחל – עם מדידת זמן':'▶ התחל')+(n?' <small>· '+(n===1?'קטע אחד':n+' קטעים')+'</small>':'');
+  const label=PR()?'התחל עם מדידת זמן':'התחל ללמוד';
+  g.innerHTML=n&&g.disabled?'יש לבחור שעת סיום':n?label+' <small>· '+(n===1?'קטע אחד':n+' קטעים')+'</small>':'בחר קטעים כדי להתחיל';
   g.onclick=()=>start(L); }
 function setMode(v){ GOTMP=null; P.open=v==='open'; P.free=v==='free'; if(v!=='until'){ P.until=null; P.pendU=false; } else if(!P.until) P.pendU=true; savePlan(); renderView(); }
 // any clock time: the phone's own clock picker (the input stays on the page, so a refresh can't close it); lists as a fallback
