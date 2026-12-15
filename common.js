@@ -34,6 +34,15 @@ const ALIYAH=['ראשון','שני','שלישי','רביעי','חמישי','שי
 
 /* daily Chumash (Chitas): the aliyah of this week's parsha that matches the weekday */
 let SCHED=null;
+// Vayigash, listed by Chabad.org under Torah Reading (aid/2492540).
+const CHABAD_ALIYOT={
+  Vayigash:{
+    2:['Genesis','45:8','45:27'],
+    3:['Genesis','45:28','46:7'],
+    4:['Genesis','46:8','46:27']
+  }
+};
+function torahAliyah(parsha,day){ return CHABAD_ALIYOT[parsha]?.[day]||SCHED.aliyot[parsha][day]; }
 function chumashFor(date,diaspora){ if(!SCHED) return null;
   const d=new Date(date); d.setHours(12,0,0,0); const w=d.getDay();
   const tbl=diaspora?SCHED.dia:SCHED.il;
@@ -46,7 +55,7 @@ function chumashFor(date,diaspora){ if(!SCHED) return null;
   }
   if(!names) return null;
   return {names, he:names.map(n=>SCHED.he[n]||n).join('–'), aliyah:w, aliyahName:ALIYAH[w],
-    refs:names.map(n=>{ const a=SCHED.aliyot[n][w]; return {parsha:SCHED.he[n]||n, book:a[0], from:a[1], to:a[2], ref:a[0]+' '+a[1]+'-'+a[2]}; })}; }
+    refs:names.map(n=>{ const a=torahAliyah(n,w); return {parsha:SCHED.he[n]||n, book:a[0], from:a[1], to:a[2], ref:a[0]+' '+a[1]+'-'+a[2]}; })}; }
 
 /* Sefaria */
 const SEF='https://www.sefaria.org';
@@ -154,7 +163,7 @@ function studyDueDate(id,wk){ const a=String(id).split('@')[0].split(':'), d=wee
   else if(a[0]==='dm'&&a[2]!=null) day=+a[2];
   else if(a[0]==='shm'||a[0]==='chas') day=6;
   else if(a[0]==='tfl'||a[0]==='tp') day=+a[a.length-1];
-  else if(a[0]==='teh'){
+  else if(a[0]==='teh'||a[0]==='tehp'){
     const wanted=+a[1]; for(let x=0;x<7;x++){ const q=new Date(d); q.setDate(q.getDate()+x);
       if(+new Intl.DateTimeFormat('en-u-ca-hebrew',{day:'numeric'}).format(q)===wanted){ day=x; break; } }
   }
@@ -234,7 +243,7 @@ async function partChumash(date,diaspora,rashi){ const c=chumashFor(date,diaspor
 /* Shnayim Mikra ve'Echad Targum: from Thursday evening until Shabbos, one unit per aliyah of this week's parsha */
 function shnayimTime(){ const n=new Date(), w=n.getDay(); return (w===4&&n.getTime()>sunsetMs(n))||w===5||w===6; }
 function shnayimRefs(i,date){ const c=chumashFor(date||new Date(),!!lsGet('home-v1',{}).diaspora); if(!c) return null;
-  return {he:c.he, refs:c.names.map(n=>{ const a=SCHED.aliyot[n][i]; return {parsha:SCHED.he[n]||n, book:a[0], ref:a[0]+' '+a[1]+'-'+a[2]}; })}; }
+  return {he:c.he, refs:c.names.map(n=>{ const a=torahAliyah(n,i); return {parsha:SCHED.he[n]||n, book:a[0], ref:a[0]+' '+a[1]+'-'+a[2]}; })}; }
 /* haftarah at the end of Shnayim Mikra, Chabad custom: the parsha's haftarah plus any special one of that Shabbos (Machar Chodesh, Rosh Chodesh, the four parshiyos, Chanukah, Yom Tov…) */
 const HEBOOK={Genesis:'בראשית',Exodus:'שמות',Leviticus:'ויקרא',Numbers:'במדבר',Deuteronomy:'דברים',Joshua:'יהושע',Judges:'שופטים','I Samuel':'שמואל א','II Samuel':'שמואל ב','I Kings':'מלכים א','II Kings':'מלכים ב',Isaiah:'ישעיהו',Jeremiah:'ירמיהו',Ezekiel:'יחזקאל',Hosea:'הושע',Joel:'יואל',Amos:'עמוס',Obadiah:'עובדיה',Jonah:'יונה',Micah:'מיכה',Nahum:'נחום',Habakkuk:'חבקוק',Zephaniah:'צפניה',Haggai:'חגי',Zechariah:'זכריה',Malachi:'מלאכי'};
 function heBookRef(r){ const m=String(r).match(/^(.*?)\s(\d.*)$/); if(!m) return r; const g=x=>x.replace(/\d+/g,n=>gem(+n)).replace(/:/g,','); return (HEBOOK[m[1]]||m[1])+' '+g(m[2]); }

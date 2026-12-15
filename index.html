@@ -233,6 +233,8 @@ body{background:var(--bg);letter-spacing:0}
 main{max-width:42rem;padding:0 1.05rem calc(var(--navH) + 2rem + env(safe-area-inset-bottom,0px))}
 body.v-today main{padding-bottom:calc(var(--navH) + 2rem + env(safe-area-inset-bottom,0px))}
 .act{display:none!important}
+body.v-plan main{padding-bottom:calc(var(--navH) + 13rem + env(safe-area-inset-bottom,0px))}
+.v-plan .act:not([hidden]){display:block!important}
 nav.tabs{inset:auto 1rem calc(.55rem + env(safe-area-inset-bottom,0px)) 1rem;max-width:40rem;margin:auto;border:1px solid color-mix(in srgb,var(--ln) 85%,transparent);border-radius:1.45rem;background:color-mix(in srgb,var(--sf) 94%,transparent);box-shadow:0 .55rem 1.6rem rgba(38,46,58,.12);padding:.25rem .3rem;overflow:hidden;backdrop-filter:blur(16px)}
 nav.tabs a{height:4rem;border-radius:1.05rem;font-size:.73rem;font-weight:700;color:#6f746d;gap:.1rem}
 nav.tabs a svg{width:1.35rem;height:1.35rem}
@@ -319,6 +321,7 @@ nav.tabs a.on{color:#2f78d0;background:#e8eff9}
 </header>
 <main>
   <section id="v-today" class="view"></section>
+  <section id="v-plan" class="view" hidden></section>
   <section id="v-learn" class="view" hidden></section>
   <section id="v-makeup" class="view" hidden></section>
   <section id="v-pray" class="view" hidden></section>
@@ -327,7 +330,7 @@ nav.tabs a.on{color:#2f78d0;background:#e8eff9}
 </main>
 <div class="act" id="act" hidden><div class="act-in">
   <input type="time" id="uNative" tabindex="-1" aria-hidden="true" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;inset:auto auto 0 0">
-  <div class="tseg" id="tseg"><button data-m="open">חופשי</button><button data-m="dur">משך</button><button data-m="until">עד שעה</button><button data-m="free">כמה שיקח</button></div>
+  <div class="tseg" id="tseg"><button data-m="open">חופשי</button><button data-m="dur">משך</button><button data-m="until">עד שעה</button><button data-m="free">כל הקטעים</button></div>
   <div class="tctl" id="tctl"></div>
   <div class="sumL" id="sumL"></div>
   <button class="go" id="go">▶ התחל</button>
@@ -338,7 +341,7 @@ nav.tabs a.on{color:#2f78d0;background:#e8eff9}
   <a href="#pray" data-v="pray"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 18.5h18M6 18.5a6 6 0 0 1 12 0M12 4v3M4.9 8.9l2 2M19.1 8.9l-2 2"/></svg>תפילה</a>
   <a href="#progress" data-v="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/></svg>התקדמות</a>
 </nav>
-<script src="common.js?v=reading1"></script>
+<script src="common.js?v=plan1"></script>
 <script src="rambam-sync.js?v=1"></script>
 <script>
 RambamSync.followPairLink();
@@ -521,22 +524,49 @@ function setSel(ids){ P.sel=[...new Set(ids)]; P.selDay=isoDate(today); savePlan
 function resetSel(){ P.sel=null; P.selDay=null; savePlan(); }
 function addToPlan(ids,front){ const all=units(); const cur=curSel(all).filter(id=>!ids.includes(id)); setSel(front?ids.concat(cur):cur.concat(ids)); }
 function removeFromPlan(id){ const all=units(); setSel(curSel(all).filter(x=>x!==id)); }
+function queuePlanIds(ids,front=false){
+  addToPlan(ids,front);
+  if(VIEW==='plan')renderView();
+  else toast('נוסף ללימוד האישי');
+}
+function personalPlanLesson(){
+  const chapters=personalKapitels();
+  if(!chapters.length)return null;
+  const id='tehp:'+T.day, w=personalWords()||300, f=unitFrac(id);
+  return {id,name:'תהילים – פרקים אישיים',g:6,w,f,rem:Math.max(1,w*(1-f)),dt:today};
+}
+function planUnits(){
+  const all=units().slice(), personal=personalPlanLesson();
+  if(personal)all.push(personal);
+  if(!isCustom())return all;
+  const present=new Set(all.map(u=>u.id)), weeks=new Map();
+  for(const id of P.sel){
+    if(present.has(id))continue;
+    if(id==='korb'){all.unshift(KORB());continue;}
+    const [,wk]=splitWk(id);
+    if(!weeks.has(wk))weeks.set(wk,weekUnits(wk,wk===CURWK,true));
+    const unit=weeks.get(wk).find(u=>u.id===id);
+    if(unit)all.push(unit);
+  }
+  return all;
+}
 // the plan in order, with the gold line where the time runs out
-function layout(){ const all=units(), byId=new Map(all.map(u=>[u.id,u]));
+function layout(){ const all=planUnits(), byId=new Map(all.map(u=>[u.id,u]));
   const ids=curSel(all).filter(id=>byId.has(id)&&byId.get(id).f<1);
   const wpm=pace(), budget=availMin()*wpm; let acc=0, cut=-1; const rows=[];
   ids.forEach((id,i)=>{ const u=byId.get(id); if(cut>=0){ rows.push({u,w:u.rem,below:true}); return; }
     if(acc+u.rem<=budget*1.05){ rows.push({u,w:u.rem}); acc+=u.rem; return; }
     const left=budget-acc; if(left>=3*wpm&&!u.korb){ rows.push({u,w:left,partial:true}); acc=budget; cut=i+1; } else { rows.push({u,w:u.rem,below:true}); cut=i; } });
   return {all,byId,ids,rows,cut,acc}; }
-const label=u=>u.d!=null?(u.cur?(u.d===WD?'':'מיום '+WEEKDAYS[u.d]):'יום '+WEEKDAYS[u.d]+' '+hebOf(u.dt).label):!u.cur&&u.sec?'מחוברת '+hebOf(weekStart(u.wk)).label:u.sec?'מהחוברת':u.shm?'פרשת '+((shnayimRefs(0,u.dt||today)||{}).he||'')+(u.cur?'':' · השלמה'):u.korb?(P.korbPos==='start'?'לפני הלימוד':'בסוף, לפני אשרי'):'';
+const label=u=>u.d!=null?(u.cur?(u.d===WD?'':'מיום '+WEEKDAYS[u.d]):'יום '+WEEKDAYS[u.d]+' '+hebOf(u.dt).label):!u.cur&&u.sec?'מחוברת '+hebOf(weekStart(u.wk)).label:u.sec?'מהחוברת':u.shm?'פרשת '+((shnayimRefs(0,u.dt||today)||{}).he||'')+(u.cur?'':' · השלמה'):u.korb?'למנחה':'';
 const subTxt=u=>[label(u), u.said?'✓ כבר נאמר היום':u.f>0?'המשך · '+Math.round(u.f*100)+'% נלמד':''].filter(Boolean).join(' · ');
 const tmTxt=w=>fmtMin(mm(w));
 const READER=()=>PR()?'track.html':'session.html';
 function readerFor(ids){
   const gaps=lsGet(STUDY_GAPS_KEY,{});
-  return ids.some(id=>(RambamSync.connected()&&id.startsWith('dm:rambam3:'))||Object.keys(studyGaps(id.split('~')[0],gaps)).length)?'session.html':READER();
+  return ids.some(id=>id.startsWith('tehp:')||(RambamSync.connected()&&id.startsWith('dm:rambam3:'))||Object.keys(studyGaps(id.split('~')[0],gaps)).length)?'session.html':READER();
 }
+function personalPlanQuery(ids){return ids.some(id=>id.startsWith('tehp:'))?'&personal=separate':'';}
 // a whole prayer opens as its pieces (Korbanos once, if already in the plan)
 function expandIds(ids){ const out=[]; ids.forEach(x=>{ const m=/^tfl:(\w+):\d+(~.*)?$/.exec(x); if(m&&!PR()){ try{ tflPrepWhole(m[1]); tflOpenIds(m[1],ids.includes('korb')).forEach(id=>{ if(!out.includes(id)) out.push(id); }); return; }catch(e){} } out.push(x); }); return out; }
 function openOne(u){ if(u.said) wkSet(u.id,0,true); const reader=readerFor([u.id]); location.href=reader+'?u='+expandIds([u.id+(u.chasEnd?'~e'+u.chasEnd(1).toFixed(4):'')]).join(',')+'&min='+Math.max(1,Math.ceil(mm(u.rem||u.w||600)))+'&free=1'; }
@@ -553,17 +583,17 @@ function rowMenu(u,L){ const ids=L.rows.map(r=>r.u.id), i=ids.indexOf(u.id);
 
 /* ---------- views ---------- */
 let VIEW='today';
-const TITLES={today:'מה עכשיו?',learn:'לימוד',makeup:'השלמות בלבד',pray:'תפילה',progress:'התקדמות',settings:'הגדרות'};
+const TITLES={today:'מה עכשיו?',plan:'הלימוד האישי שלי',learn:'לימוד',makeup:'השלמות בלבד',pray:'תפילה',progress:'התקדמות',settings:'הגדרות'};
 function go(v){ if(location.hash!=='#'+v) location.hash=v; else showView(); }
 function showView(){ let v=(location.hash||'#today').slice(1).split('&')[0]; if(!TITLES[v]) v='today'; VIEW=v;
   document.querySelectorAll('.view').forEach(s=>{ s.hidden=s.id!=='v-'+v; });
-  document.body.className='v-'+v; $('act').hidden=v!=='today'; $('title').textContent=TITLES[v];
-  $('backS').hidden=v!=='settings'; $('gear').hidden=v==='settings';
-  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+  document.body.className='v-'+v; $('act').hidden=v!=='plan'; $('title').textContent=TITLES[v];
+  $('backS').hidden=v!=='settings'&&v!=='plan'; $('gear').hidden=v==='settings';
+  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===(v==='plan'?'today':v)));
   renderView(); }
 addEventListener('hashchange',()=>{ closeSheet(); showView(); scrollTo(0,0); });
 function renderView(){ if($('sheet')&&$('uH')) return; $('dl').innerHTML='<b>'+(T.night?'ליל ':'')+esc(hs.label)+'</b> · יום '+WEEKDAYS[today.getDay()]+(()=>{ const c=chumashFor(today,!!H.diaspora); return c?' · פרשת '+esc(c.he):''; })();
-  try{ ({today:renderToday,learn:renderLearn,makeup:renderMakeup,pray:renderPray,progress:renderProgress,settings:renderSettings})[VIEW](); }catch(e){ console.error(e); } }
+  try{ ({today:renderToday,plan:renderPlan,learn:renderLearn,makeup:renderMakeup,pray:renderPray,progress:renderProgress,settings:renderSettings})[VIEW](); }catch(e){ console.error(e); } }
 
 /* Separate make-up study queue. This never changes the user's daily selection. */
 const MAKEUP_KEY='makeup-tracks-v1';
@@ -654,48 +684,49 @@ const modeOf=()=>P.open?'open':P.free?'free':(P.until||P.pendU)?'until':'dur';
 const curKind=()=>{ const now=new Date(), t=now.getTime(); try{ const noon=noonMs(now), set=sunsetMs(now); return t<noon?'shacharit':t<set+20*6e4?'mincha':now.getHours()>=22||now.getHours()<4?'shema':'maariv'; }catch(e){ return 'shacharit'; } };
 let OPENG=new Set(lsGet('home-open-v1',[]));
 const keepOpen=(key,el)=>{ el.open=OPENG.has(key); el.addEventListener('toggle',()=>{ if(el.open) OPENG.add(key); else OPENG.delete(key); lsSet('home-open-v1',[...OPENG]); }); };
-function renderToday(){ const box=$('v-today'); const L=layout(); const {all,rows,cut}=L; box.innerHTML='';
-  // season: Hoshana Raba
-  const s=season(); if(s){ const a=document.createElement('a'); a.className='card season'; a.href='hoshana.html'; a.innerHTML='<h2>'+(s===1&&!T.night?'הערב: ליל הושענא רבה':'הלילה: ליל הושענא רבה')+'</h2><div class="what">חומש דברים, תהילים וזהר – עם ספירה לחצות ‹</div>'; box.appendChild(a); }
-  // today so far
-  const core=all.filter(u=>u.g===0); if(core.length){ const dn=core.filter(u=>u.f>=1).length, av=core.reduce((a,u)=>a+Math.min(1,u.f),0)/core.length;
-    box.insertAdjacentHTML('beforeend','<div class="dayp"><span>היום</span><div class="bar"><i class="'+(dn===core.length?'ok':'')+'" style="width:'+Math.round(av*100)+'%"></i></div><b>'+(dn===core.length?'הכל ✓':dn+' מתוך '+core.length)+'</b></div>'); }
-  // the plan
-  const sec=document.createElement('div'); sec.className='sec'; sec.innerHTML='<span>התוכנית שלי'+(rows.length?' ('+rows.length+')':'')+'</span><span class="acts"></span>'; box.appendChild(sec);
-  const acts=sec.querySelector('.acts');
-  if(isCustom()){ const b=document.createElement('button'); b.className='b ghost sm'; b.textContent='↺ תוכנית רגילה'; b.onclick=()=>{ resetSel(); renderView(); toast('חזרה לתוכנית הרגילה של היום'); }; acts.appendChild(b); }
-  if(rows.length){ const b=document.createElement('button'); b.className='b ghost sm'; b.textContent='✕ נקה'; b.onclick=()=>{ setSel([]); renderView(); }; acts.appendChild(b); }
-  const list=document.createElement('div'); list.className='plist'; box.appendChild(list);
-  const lim=!P.free&&!P.open;
-  if(!rows.length) list.innerHTML='<div class="empty">'+(all.some(u=>u.g===0)&&all.filter(u=>u.g===0).every(u=>u.f>=1)?'<span class="ok-t">✓ כל השיעורים של היום נלמדו</span><br>':'')+'התוכנית ריקה – סמן למטה מה ללמוד או להגיד</div>';
-  rows.forEach((r,i)=>{ if(lim&&i===cut&&cut>0) list.appendChild(cutLine(L));
-    const u=r.u, d=document.createElement('div'); d.className='prow'+(r.below&&lim?' below':''); d.dataset.id=u.id;
-    const st=r.partial?'<small class="part">חלק: '+tmTxt(r.w)+' מתוך '+tmTxt(u.rem)+'</small>':subTxt(u)?'<small>'+esc(subTxt(u))+'</small>':'';
-    d.innerHTML='<button class="cb on" type="button" aria-label="להוריד מהתוכנית">'+CHK+'</button><button class="nm" type="button"><b>'+esc(u.name)+'</b>'+st+'</button><span class="tm">'+(u.est?'כ־':'')+tmTxt(r.partial?r.w:u.rem)+'</span><button class="mo" type="button" aria-label="אפשרויות">⋯</button><span class="hd" aria-label="גרירה לשינוי הסדר">'+GRIP+'</span>';
-    d.querySelector('.cb').onclick=()=>{ removeFromPlan(u.id); renderView(); };
-    d.querySelector('.nm').onclick=()=>openOne(u);
-    d.querySelector('.mo').onclick=()=>rowMenu(u,L);
-    dragHandle(d.querySelector('.hd'),d,list);
-    list.appendChild(d); });
-  if(lim&&rows.length&&cut<0) list.appendChild(cutLine(L));
-  // Make unfinished previous-parsha Shnayim Mikra visible even with a custom plan.
-  const missingShm=all.filter(u=>u.shm&&!u.cur&&u.f<1&&!L.ids.includes(u.id));
-  if(missingShm.length){
-    const weeks=[...new Set(missingShm.map(u=>u.wk))];
-    const reminder=document.createElement('div'); reminder.className='card';
-    const parshas=weeks.map(w=>{const u=missingShm.find(x=>x.wk===w);return (shnayimRefs(0,u.dt)||{}).he||hebOf(u.dt).label;}).join(' ו');
-    reminder.innerHTML='<h2>שניים מקרא – השלמה</h2><div class="what">נותרו '+missingShm.length+' חלקים מפרשת '+esc(parshas)+' שלא נכללו בתוכנית האישית.</div><div class="btns"><button class="b main" type="button">+ הוסף לתוכנית</button></div>';
-    reminder.querySelector('button').onclick=()=>{addToPlan(missingShm.map(u=>u.id),true);dirty();renderView();};
-    box.appendChild(reminder);
+/* Personal plan – selected lessons in their reading order */
+function renderPlan(){
+  const box=$('v-plan'), L=layout(), {rows,cut}=L;
+  box.innerHTML='<div class="v2-page"></div>';
+  const page=box.firstElementChild;
+  const intro=document.createElement('div');intro.className='card';
+  intro.innerHTML='<h2>בנה את הלימוד שלך</h2><p class="what">בחר קטעים והעבר אותם למקום הרצוי ברשימה. התוכנית נשמרת להיום.</p><div class="study-tracking-actions"></div>';
+  const quick=intro.querySelector('.study-tracking-actions');
+  quick.append(
+    studyButton('קרבנות בתחילת הלימוד',()=>queuePlanIds(['korb'],true), 'b main sm'),
+    studyButton('בחירת השלמות',()=>go('makeup'))
+  );
+  const personal=personalPlanLesson();
+  if(personal&&personal.f<.999&&!L.ids.includes(personal.id)){
+    quick.appendChild(studyButton('הוסף פרקי תהילים אישיים',()=>queuePlanIds([personal.id])));
   }
-  // Offer the dedicated make-up queue for any unfinished earlier lesson.
-  if(makeupItems().length){const bar=document.createElement('div');bar.className='btns';makeUpButton(bar,makeupItems());box.appendChild(bar);}
-  // past weeks still open
-  const pastL=all.filter(u=>!u.cur&&u.g<=1&&u.f<1);
-  if(pastL.length){ const n=document.createElement('div'); n.className='note'; n.style.margin='.5rem .2rem'; n.innerHTML='יש <b>'+pastL.length+'</b> שיעורים משבועות קודמים להשלים – ב„השלמות” למטה, או בלשונית „לימוד”.'; box.appendChild(n); }
-  // add more
-  renderAdd(box,L);
-  renderBottom(L); }
+  const edit=document.createElement('a');edit.className='b sm';edit.href='tehillim.html#personal';
+  edit.textContent=personal?'עריכת פרקים אישיים':'הגדרת פרקי תהילים אישיים';
+  quick.appendChild(edit);page.appendChild(intro);
+
+  const sec=document.createElement('div');sec.className='sec';
+  sec.innerHTML='<span>סדר הלימוד</span><span class="acts"></span>';
+  const actions=sec.querySelector('.acts');
+  if(rows.length)actions.appendChild(studyButton('נקה רשימה',()=>{setSel([]);renderView();},'b ghost sm'));
+  if(isCustom())actions.appendChild(studyButton('שיעורי היום',()=>{resetSel();renderView();},'b ghost sm'));
+  page.appendChild(sec);
+  const list=document.createElement('div');list.className='plist';page.appendChild(list);
+  if(!rows.length)list.innerHTML='<div class="empty">בחר קטעים מהרשימה למטה.</div>';
+  const limit=!P.free&&!P.open;
+  rows.forEach((r,i)=>{
+    if(limit&&i===cut&&cut>0)list.appendChild(cutLine(L));
+    const u=r.u, row=document.createElement('div');row.className='prow'+(r.below&&limit?' below':'');row.dataset.id=u.id;
+    const details=r.partial?'חלק: '+tmTxt(r.w)+' מתוך '+tmTxt(u.rem):subTxt(u);
+    row.innerHTML='<button class="cb on" type="button" aria-label="הסר מהתוכנית">'+CHK+'</button><button class="nm" type="button"><b>'+esc(u.name)+'</b>'+(details?'<small>'+esc(details)+'</small>':'')+'</button><span class="tm">'+(u.est?'כ־':'')+tmTxt(r.partial?r.w:u.rem)+'</span><button class="mo" type="button" aria-label="שינוי סדר ואפשרויות">⋯</button><span class="hd" aria-label="גרירה לשינוי הסדר">'+GRIP+'</span>';
+    row.querySelector('.cb').onclick=()=>{removeFromPlan(u.id);renderView();};
+    row.querySelector('.nm').onclick=()=>openOne(u);
+    row.querySelector('.mo').onclick=()=>rowMenu(u,L);
+    dragHandle(row.querySelector('.hd'),row,list);
+    list.appendChild(row);
+  });
+  renderAdd(page,L);
+  renderBottom(L);
+}
 function cutLine(L){ const d=document.createElement('div'); d.className='cut';
   const m=modeOf(), t=m==='until'&&P.until?'עד '+P.until:fmtMin(availMin());
   d.textContent=L.cut<0?'הכל נכנס ב־'+t:'כאן נגמר הזמן ('+t+')'+(L.rows[L.cut-1]&&L.rows[L.cut-1].partial?' – החלק האחרון בקיצור':''); return d; }
@@ -786,11 +817,19 @@ function pickUntil(setU){ closeSheet(); const now=new Date(); const cur=(P.until
   H2.onchange=left; M2.onchange=left; left(); $('uOk').onclick=()=>{ const v=val(); closeSheet(); setU(v); }; }
 function start(L){ const m=modeOf(); let sel=L.rows.filter(r=>!r.below); if(m==='open'||m==='free') sel=L.rows; if(!sel.length) return;
   sel.forEach(r=>{ if(r.u.said) wkSet(r.u.id,0,true); });
-  if(m==='open'){ const ids=expandIds(sel.map(r=>r.u.id)); location.href=READER()+'?u='+ids.slice(0,3).join(',')+'&open=1&min=60'+(ids.length>3?'&more='+ids.slice(3,80).join(','):''); return; }
+  if(m==='open'){ const ids=expandIds(sel.map(r=>r.u.id)); location.href=readerFor(ids)+'?u='+ids.slice(0,3).join(',')+'&open=1&min=60'+personalPlanQuery(ids)+(ids.length>3?'&more='+ids.slice(3,80).join(','):''); return; }
   const tot=sel.reduce((a,r)=>a+(m==='free'?r.u.rem:r.w),0);
   // what's under the line (then other open lessons) comes next if you turn out faster
-  let more=''; if(m!=='free'){ const inS=new Set(sel.map(r=>r.u.id)); const L2=L.rows.filter(r=>r.below).map(r=>r.u.id).concat(L.all.filter(u=>u.f<1&&u.g<=3&&u.g>=0&&!inS.has(u.id)).sort((a,b)=>(a.g<=1?0:a.g)-(b.g<=1?0:b.g)).map(u=>u.id)); const U=[...new Set(L2)].filter(id=>!inS.has(id)).slice(0,6); if(U.length) more='&more='+U.join(','); }
-  location.href=READER()+'?u='+expandIds(sel.map(r=>{ const x=r.partial&&m!=='free'?(r.u.f+(1-r.u.f)*r.w/r.u.rem):1; return r.u.id+(r.u.chasEnd?'~e'+r.u.chasEnd(x).toFixed(4):r.partial&&m!=='free'?'~e'+x.toFixed(4):''); })).join(',')+'&min='+(m==='free'?Math.max(1,Math.ceil(mm(tot)))+'&free=1':availMin())+(P.until&&m==='until'?'&until='+P.until:'')+more; }
+  let suggested=[];
+  if(m!=='free'){
+    const selected=new Set(sel.map(r=>r.u.id));
+    const next=L.rows.filter(r=>r.below).map(r=>r.u.id);
+    if(!isCustom())next.push(...L.all.filter(u=>u.f<1&&u.g<=3&&u.g>=0&&(u.g!==1||inStudyTracking(u))).map(u=>u.id));
+    suggested=[...new Set(next)].filter(id=>!selected.has(id)).slice(0,6);
+  }
+  const ids=expandIds(sel.map(r=>{ const x=r.partial&&m!=='free'?(r.u.f+(1-r.u.f)*r.w/r.u.rem):1; return r.u.id+(r.u.chasEnd?'~e'+r.u.chasEnd(x).toFixed(4):r.partial&&m!=='free'?'~e'+x.toFixed(4):''); }));
+  const reader=readerFor(ids.concat(suggested));
+  location.href=reader+'?u='+ids.join(',')+personalPlanQuery(ids.concat(suggested))+'&min='+(m==='free'?Math.max(1,Math.ceil(mm(tot)))+'&free=1':availMin())+(P.until&&m==='until'?'&until='+P.until:'')+(suggested.length?'&more='+suggested.join(','):''); }
 
 /* ===== LEARN: one card per subject ===== */
 const SUBJ={tehillim:'teh',chumash:'chu',tanya:'tan',chas:'chas',shnayim:'shm'};
@@ -846,7 +885,7 @@ function renderLearn(){ const box=$('v-learn'); box.innerHTML=''; const all=unit
     box.appendChild(d); });
   // the booklet's other daily lessons
   const dm=all.filter(u=>u.g===2&&u.cur&&u.f<1); if(dm.length){ const d=document.createElement('div'); d.className='card'; d.innerHTML='<h2>עוד מחוברת השבוע</h2><div class="what">'+esc([...new Set(dm.map(u=>u.name))].join(' · '))+'</div><div class="btns"></div>';
-    const b=document.createElement('button'); b.className='b'; b.textContent='להוסיף לתוכנית ('+dm.length+')'; b.onclick=()=>{ addToPlan(dm.map(u=>u.id)); toast('נוסף לתוכנית'); go('today'); }; d.querySelector('.btns').appendChild(b); box.appendChild(d); } }
+    const b=document.createElement('button'); b.className='b'; b.textContent='להוסיף לתוכנית ('+dm.length+')'; b.onclick=()=>{ addToPlan(dm.map(u=>u.id)); toast('נוסף לתוכנית'); go('plan'); }; d.querySelector('.btns').appendChild(b); box.appendChild(d); } }
 
 /* ===== PRAY ===== */
 const KDESC={shacharit:'כולל ברכות השחר וקרבנות',mincha:'קרבנות, אשרי, שמונה עשרה',maariv:'קריאת שמע ושמונה עשרה',shema:'לפני השינה'};
@@ -1347,18 +1386,18 @@ function setupV2Navigation(){
   ].map(x=>'<a href="#'+x[0]+'" data-v="'+x[0]+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+x[2]+'</svg>'+x[1]+'</a>').join('');
 }
 
-renderToday=function(){
+function renderToday(){
   const box=$('v-today'),all=units().filter(u=>u.g===0&&!u.korb),groups=v2TodayGroups(),open=all.filter(u=>u.f<.999),done=all.length-open.length,pct=all.length?Math.round(done/all.length*100):100,mk=makeupItems();
   box.innerHTML='<div class="v2-page"><div class="v2-hero"><div><div class="v2-eyebrow">'+esc(hs.label)+' · יום '+WEEKDAYS[today.getDay()]+'</div><h2>'+(open.length?'הלימוד שלך להיום':'כל הכבוד, סיימת להיום')+'</h2><p>'+(all.length?done+' מתוך '+all.length+' חלקים הושלמו':'אין שיעורים פעילים בתכנית היום')+'</p></div><div class="v2-ring" style="--p:'+pct+'"><b>'+pct+'%</b></div></div><button class="v2-cta" id="v2Start" type="button"'+(open.length?'':' disabled')+'>'+(open.length?'להתחיל את שיעורי היום':'שיעורי היום הושלמו')+'</button><div class="v2-section-title"><span>גישה מהירה</span><button type="button" id="v2Stats">סטטיסטיקות השבוע ←</button></div><div class="v2-hubs" id="v2Hubs"></div><div class="v2-section-title"><span>שיעורי היום</span><span class="v2-chip '+(open.length?'':'ok')+'">'+done+'/'+all.length+'</span></div><div class="v2-list" id="v2TodayList"></div></div>';
   $('v2Start').onclick=()=>launchStudy(open);$('v2Stats').onclick=()=>go('progress');
   const byDate=document.createElement('a');byDate.className='b sm';byDate.href=makeupDateLink(shiftStudyDate(isoDate(today),-1));byDate.textContent='לימוד לפי תאריך';
   $('v2TodayList').parentNode.insertBefore(byDate,$('v2TodayList'));
   renderRambamLink($('v2TodayList'));
-  const hubs=[['today','שיעורי היום',open.length?open.length+' ממתינים':'הכול הושלם','green',()=>{}],['makeup','השלמות',mk.length?mk.length+' קטעים':'אין חוב פעיל','gold',()=>go('makeup')],['pray','תפילות','סדרי היום','blue',()=>go('pray')],['learn','לימוד נוסף','ספרייה ותכנים','purple',()=>go('learn')]];
+  const hubs=[['today','הלימוד האישי שלי','בחירת קטעים וסדר','green',()=>go('plan')],['makeup','השלמות',mk.length?mk.length+' קטעים':'אין חוב פעיל','gold',()=>go('makeup')],['pray','תפילות','סדרי היום','blue',()=>go('pray')],['learn','לימוד נוסף','ספרייה ותכנים','purple',()=>go('learn')]];
   hubs.forEach(h=>{const a=document.createElement('button');a.type='button';a.className='v2-hub';a.style.border=0;a.innerHTML=v2Icon(h[0],h[3])+'<span><b>'+h[1]+'</b><small>'+h[2]+'</small></span>';a.onclick=h[4];$('v2Hubs').appendChild(a);});
   if(!groups.length)$('v2TodayList').innerHTML='<div class="empty">אפשר לבחור שיעורים קבועים דרך ההגדרות.</div>';
   groups.forEach(g=>{const row=document.createElement('div');row.className='v2-subject'+(g.pct>=.999?' done':'');row.innerHTML=v2Icon(g.key,v2Tone(g.key))+'<div class="v2-subject-main"><b>'+esc(g.name)+'</b><small>'+(g.pct>=.999?'הושלם היום':g.items.length+' חלקים · כ־'+fmtMin(g.minutes)+' נותרו')+'</small><div class="v2-mini-bar"><i style="width:'+Math.round(g.pct*100)+'%"></i></div></div><button type="button" aria-label="לפתוח">‹</button>';row.querySelector('button').onclick=()=>openLessons(g.items).length?launchStudy(g.items):openOne(g.items[0]);$('v2TodayList').appendChild(row);});
-};
+}
 
 function validStudyDate(day){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(day||''))return false;
@@ -1421,6 +1460,14 @@ function v2ManualLessonRow(u,tracked){
   info.textContent=[hebOf(weekStart(unitDueIso(u))).label,progress,tracked?'':'מחוץ למעקב'].filter(Boolean).join(' · ');
   text.appendChild(info);
   row.append(text,studyButton(u.f>=.999?'פתח':'ללמוד',()=>openOne(u)));
+  if(u.f<.999){
+    const alreadyAdded=isCustom()&&P.sel.includes(u.id);
+    const add=studyButton(alreadyAdded?'בתוכנית':'לתוכנית',()=>{
+      queuePlanIds([u.id]);add.textContent='בתוכנית';add.disabled=true;
+    });
+    add.setAttribute('aria-label','הוספה ללימוד האישי');
+    add.disabled=alreadyAdded;row.appendChild(add);
+  }
   const action=u.f>=.999?'סמן כלא נלמד':'סמן כנלמד';
   row.appendChild(studyButton(action,()=>{
     if(!confirm(action+' — '+u.name+'?'))return;
@@ -1553,7 +1600,7 @@ setInterval(()=>{if(document.visibilityState==='visible'&&VIEW==='today')void re
 setInterval(()=>{ if(document.visibilityState==='visible'&&VIEW==='today'&&(P.until||P.free)){ dirty(); renderView(); } },30000);
 import('./dm.js?v=1e37d471').then(async DM=>{ const m=await DM.loadStored(); if(!m){ DMSTATE='פתח את חוברת השבוע'; dirty(); renderView(); return; }
   const dd=m.wk===CURWK?today.getDay():-1; DMI=DM.todayInfo(m.index, hebOf(today).label, dd); if(!DMI) DMSTATE='החוברת השמורה אינה של השבוע'; DMX={DM,index:m.index,day:dd,byWk:{}}; try{ (await DM.loadAll()).forEach(b=>{ DMX.byWk[b.wk]=b.index; }); }catch(e){}
-  dirty(); cleanArchive(units()); renderView(); }).catch(()=>{}).finally(()=>{ if(GO){ go('today'); const b=$('go'); if(!b.disabled) b.click(); } });
+  dirty(); cleanArchive(units()); renderView(); }).catch(()=>{}).finally(()=>{ if(GO){ renderBottom(layout()); const b=$('go'); if(!b.disabled) b.click(); } });
 // count words of this week's Chumash / Tanya in the background for accurate estimates
 (async()=>{ for(let d=WD;d>=0;d--){ const dt=dateOf(d), iso=isoDate(dt); for(const k of ['chumash','tanya']){ const id=(k==='chumash'?'chu:':'tan:')+d;
   const wk=(k==='tanya'?'tanyaP':k)+':'+iso; if(!H.on[k] || wcGet(wk) || wkFrac(id)>=1) continue;

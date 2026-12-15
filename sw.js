@@ -1,4 +1,4 @@
-const CACHE='limud-v121';
+const CACHE='limud-v122';
 const CORE=['./','./index.html','./tehillim.html','./hoshana.html','./study.html','./session.html','./dvar.html','./dvar-weekly.json','./track.html','./verse.html','./reader-theme.css?v=1','./dm.js','./pdf.min.mjs','./pdf.worker.min.mjs','./common.js','./hdr.js','./manifest.json','./icon-192.png','./icon-512.png'];
 CORE.push('./rambam-sync.js?v=1');
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});

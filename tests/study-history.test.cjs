@@ -64,6 +64,17 @@ assert.deepEqual(Object.keys(api.studyGaps(lesson)), []);
 assert.equal(api.wkFrac('chu:0@2020-01-05'), 1);
 
 const index = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const schedule = index.match(/^SCHED=(\{[^\r\n]+?\});/m);
+assert.ok(schedule, 'the dashboard loads the Torah reading schedule');
+const vayigashRanges = vm.runInContext(`
+  SCHED=${schedule[1]};
+  Array.from({length:7}, (_,d) => chumashFor(new Date(2026,11,13+d),false).refs[0].ref).join(',');
+`, context);
+assert.equal(vayigashRanges, [
+  'Genesis 44:18-44:30', 'Genesis 44:31-45:7', 'Genesis 45:8-45:27',
+  'Genesis 45:28-46:7', 'Genesis 46:8-46:27', 'Genesis 46:28-47:10', 'Genesis 47:11-47:27',
+].join(','));
+assert.equal(vm.runInContext('shnayimRefs(2,new Date(2026,11,19)).refs[0].ref', context), 'Genesis 45:8-45:27');
 function sourceBetween(start, end) {
   const startAt = index.indexOf(start);
   const endAt = index.indexOf(end, startAt);
