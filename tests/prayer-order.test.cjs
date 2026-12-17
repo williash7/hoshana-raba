@@ -20,7 +20,7 @@ context.window = context;
 vm.createContext(context);
 const source = fs.readFileSync(path.join(__dirname, '..', 'common.js'), 'utf8');
 vm.runInContext(source + `
-  globalThis.prayerTest = {tflCtx, tflSections, tflFilter, tpToday, tflPieceSegments, tflPlain, tflPublicLabel, tflInline, tflAddNameVerses};
+  globalThis.prayerTest = {tflCtx, tflSections, tflFilter, tpToday, tflPieceSegments, tflPlain, tflPublicLabel, tflInline, tflAddNameVerses, tflKindDone, tflSetDone};
 `, context);
 const api = context.prayerTest;
 
@@ -134,6 +134,13 @@ for (const start of ['אודך כי עניתני', 'אבן מאסו הבונים
 assert.equal((api.tflPlain(hallel.join(' ')).match(/הודו ליי כי טוב/g) || []).length, 6);
 assert.equal((api.tflPlain(hallel.join(' ')).match(/ואברהם זקן/g) || []).length, 3);
 assert.equal(/<small>\s*(אודך|אבן|מאת|זה|ברוך|אל יי|אלי אתה|הודו ליי)\s*<\/small>/.test(hallel.join(' ')), false);
+
+api.tflSetDone('shacharit', true);
+assert.equal(api.tflKindDone('shacharit').f, 1);
+assert.equal(api.tflKindDone('shacharit').pieces, 1);
+api.tflSetDone('shacharit', false);
+assert.equal(api.tflKindDone('shacharit').f, 0);
+assert.equal(api.tflKindDone('shacharit').pieces, 0);
 
 const pieceKeys = Array.from(api.tpToday(roshChodeshChanukah), p => p[0]);
 assert.deepEqual(

@@ -635,6 +635,8 @@ function tflWholeId(kind){ return 'tfl:'+kind+':'+tflDate(kind).getDay(); }
 function tflPieceIds(kind){ const pre=kind[0]==='s'&&kind==='shacharit'?'s_':kind==='mincha'?'m_':null; if(!pre) return []; return tpToday().filter(p=>p[0].startsWith(pre)).map(p=>'tp:'+p[0]+':'+tflDate(kind).getDay()); }
 function tflKindDone(kind){ const w=wkFrac(tflWholeId(kind)); const ids=tflPieceIds(kind); const pf=ids.length?ids.filter(id=>wkFrac(id)>=1).length/ids.length:0;
   return {f:pf>=1?1:w, pieces:pf}; }
+function tflSetDone(kind,done){ const ids=[tflWholeId(kind),...tflPieceIds(kind)];
+  ids.forEach(id=>done?markLessonLearned(id):resetLesson(id)); if(done) tpSynced(tflWholeId(kind),1); }
 // "the whole prayer" opens as its pieces – each with its own place and progress (Maariv / bedtime Shema are one piece)
 function tflOpenIds(kind,skipKorb){ const ids=tflPieceIds(kind).filter(id=>!(skipKorb&&/^tp:m_korb:/.test(id))); return ids.length?ids:[tflWholeId(kind)]; }
 // Shema / Vehaya / Vayomer said early with the morning blessings are said again in the prayer itself
