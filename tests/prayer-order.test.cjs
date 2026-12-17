@@ -50,10 +50,11 @@ assert.equal(afterChatzot.lateShacharit, true);
 assert.equal(api.tflSections('shacharit', beforeChatzot).includes('Shacharit, The Amidah'), true);
 assert.equal(api.tflSections('shacharit', afterChatzot).includes('Shacharit, The Amidah'), false);
 assert.equal(api.tflSections('shacharit', afterChatzot).includes('Shacharit, Tachnun'), false);
+assert.equal(api.tflSections('shacharit', afterChatzot).includes('Shacharit, Torah Reading'), false);
 assert.equal(api.tflSections('shacharit', afterChatzot).includes('Shacharit, Blessings of the Shema'), true);
 
 const lateKeys = Array.from(api.tpToday(new Date(2027, 1, 9, 15)), p => p[0]);
-for (const skipped of ['s_shemaB', 's_emet', 's_amida', 's_tach']) assert.equal(lateKeys.includes(skipped), false, skipped);
+for (const skipped of ['s_shemaB', 's_emet', 's_amida', 's_tach', 's_torah']) assert.equal(lateKeys.includes(skipped), false, skipped);
 for (const kept of ['s_pzd', 's_shema', 's_vehaya', 's_vayomer', 's_ashrei']) assert.equal(lateKeys.includes(kept), true, kept);
 
 const latePzd = Array.from(api.tflFilter('Pesukei Dezimra', [

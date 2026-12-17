@@ -452,7 +452,7 @@ function tflCtx(kind,now){ now=now||new Date(); const dia=!!lsGet('home-v1',{}).
   return {d,kind,dia,m,n,wd,rc,chan,fast,tishaBav:fast==='תשעה באב',purim,chm,ayt,winterGev,winterBar,noTach,monThu,torah,hallel,elulHR,omer,motzash:kind==='maariv'&&wd===0,lateShacharit}; }
 // what is different today – shown at the top of the prayer
 function tflNotes(c){ const L=[];
-  if(c.lateShacharit) L.push('שחרית אחרי חצות: בלי ברוך שאמר, ישתבח, ברכות קריאת שמע, שמונה עשרה ותחנון');
+  if(c.lateShacharit) L.push('שחרית אחרי חצות: בלי ברוך שאמר, ישתבח, ברכות קריאת שמע, שמונה עשרה, תחנון וקריאת התורה');
   else { L.push(c.winterGev?'משיב הרוח ומוריד הגשם':'מוריד הטל'); L.push(c.winterBar?'ותן טל ומטר לברכה':'ותן ברכה'); }
   if(c.ayt&&!c.lateShacharit) L.push('עשרת ימי תשובה: זכרנו, המלך הקדוש, המלך המשפט');
   if(c.rc){ const n=[]; if(!c.lateShacharit) n.push('יעלה ויבוא'); if(c.kind==='shacharit'){ if(!c.chan) n.push('הלל בדילוג'); n.push('מוסף'); } L.push('ראש חודש: '+n.join(', ')); }
@@ -460,7 +460,7 @@ function tflNotes(c){ const L=[];
   if(c.chan){ const n=[]; if(!c.lateShacharit) n.push('על הנסים'); if(c.kind==='shacharit') n.push('הלל שלם'); L.push('חנוכה (יום '+gem(c.chan)+'): '+n.join(', ')); }
   if(c.purim&&!c.lateShacharit) L.push('פורים: על הנסים'); if(c.fast) L.push('תענית '+c.fast+(c.kind==='mincha'?': עננו':''));
   if(c.kind!=='maariv'&&c.kind!=='shema'&&!c.lateShacharit) L.push(c.noTach?'אין אומרים תחנון':'אומרים תחנון'+(c.kind==='shacharit'&&c.monThu?' (והוא רחום – שני וחמישי)':''));
-  if(c.kind==='shacharit'&&c.torah) L.push('קריאת התורה'); if(c.elulHR&&c.kind!=='maariv'&&c.kind!=='shema') L.push('לדוד ה׳ אורי');
+  if(c.kind==='shacharit'&&c.torah&&!c.lateShacharit) L.push('קריאת התורה'); if(c.elulHR&&c.kind!=='maariv'&&c.kind!=='shema') L.push('לדוד ה׳ אורי');
   if(c.motzash) L.push('אתה חוננתנו'); if(c.omer&&c.kind==='maariv') L.push('ספירת העומר: יום '+gem(c.omer));
   return L; }
 const TFL={shacharit:['Shacharit, Upon Arising','Shacharit, Morning Blessings','Shacharit, Tzitzit and Tallit','Shacharit, Tefillin','Shacharit, Morning Prayer','Shacharit, Hodu','Shacharit, Pesukei Dezimra','Shacharit, Blessings of the Shema','Shacharit, The Amidah','Shacharit, Tachnun','Shacharit, Torah Reading','Shacharit, Ashrei Uva LeZion','Shacharit, Song of the Day','Shacharit, Kaveh','Shacharit, Aleinu','Shacharit, Rabbenu Tam','Shacharit, Six Remembrances'],
@@ -587,7 +587,7 @@ function tflSections(kind,c){ let secs=TFL[kind].slice();
       secs=secs.filter(s=>!tail.includes(s)&&s!=='Hallel'&&s!=='Rosh Chodesh'); const i=secs.indexOf('Shacharit, The Amidah'); secs.splice(i+1,0,...tail);
     } else if(c.hallel){ const i=secs.indexOf('Shacharit, The Amidah'); secs.splice(i+1,0,'Hallel'); }
   }
-  if(kind==='shacharit'&&c.lateShacharit) secs=secs.filter(s=>!/(?:The Amidah|Tachnun)/.test(s));
+  if(kind==='shacharit'&&c.lateShacharit) secs=secs.filter(s=>!/(?:The Amidah|Tachnun|Torah Reading)/.test(s));
   if(kind==='mincha'&&c.noTach) secs=secs.filter(s=>!/Tachanun/.test(s));
   return secs; }
 const OMER_N=['','אחד','שנים','שלשה','ארבעה','חמשה','ששה','שבעה','שמונה','תשעה','עשרה'];
@@ -620,7 +620,7 @@ const TPIECES=[
   ['s_shemaB','ברכות קריאת שמע','Shacharit, Blessings of the Shema',null,'שמע ישראל',c=>!c.lateShacharit],['s_shema','שמע','Shacharit, Blessings of the Shema','שמע ישראל','והיה אם שמע'],
   ['s_vehaya','והיה אם שמוע','Shacharit, Blessings of the Shema','והיה אם שמע','ויאמר יי'],['s_vayomer','ויאמר','Shacharit, Blessings of the Shema','ויאמר יי','ויציב'],
   ['s_emet','ויציב ונכון','Shacharit, Blessings of the Shema','ויציב',null,c=>!c.lateShacharit],['s_amida','שמונה עשרה – שחרית','Shacharit, The Amidah',null,null,c=>!c.lateShacharit],
-  ['s_tach','תחנון – שחרית','Shacharit, Tachnun',null,null,c=>!c.noTach&&!c.lateShacharit],['s_hallel','הלל','Hallel',null,null,c=>!!c.hallel],['s_torah','קריאת התורה (במנין)','Shacharit, Torah Reading',null,null,c=>c.torah],
+  ['s_tach','תחנון – שחרית','Shacharit, Tachnun',null,null,c=>!c.noTach&&!c.lateShacharit],['s_hallel','הלל','Hallel',null,null,c=>!!c.hallel],['s_torah','קריאת התורה (במנין)','Shacharit, Torah Reading',null,null,c=>c.torah&&!c.lateShacharit],
   ['s_ashrei','אשרי','Shacharit, Ashrei Uva LeZion',null,null,null,'ashrei'],['s_uva','ובא לציון','Shacharit, Ashrei Uva LeZion',null,null,c=>c.rc,'uva'],['s_musaf','מוסף לראש חודש','Rosh Chodesh',null,null,c=>c.rc],
   ['s_shir','שיר של יום','Shacharit, Song of the Day',null,null,null,'song'],['s_hoshienu','הושיענו','Shacharit, Song of the Day',null,null,c=>c.rc,'hoshienu'],['s_barchi','ברכי נפשי','Shacharit, Song of the Day',null,null,c=>c.rc,'barchi'],
   ['s_kaveh','קוה','Shacharit, Kaveh',null,null,null,'kaveh'],['s_ein','אין כאלוקינו ופיטום הקטורת','Shacharit, Kaveh',null,null,c=>c.rc,'ein'],['s_aleinu','עלינו','Shacharit, Aleinu'],['s_rt','תפילין דרבינו תם','Shacharit, Rabbenu Tam'],['s_zchirot','שש זכירות','Shacharit, Six Remembrances'],
