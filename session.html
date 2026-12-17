@@ -526,6 +526,7 @@ async function load(keepPos,reopenId){
     PB.push({p,start,rs,end:B.length,S,W,G:got,ut,us,ui:uix,uabs,un,src:r.src,savedDone:synced?done===total:f0>=1,rambam,gaps,unreadBlocks:new Set()});
   });
   add('end','<b>סיום הלימוד</b><a href="./">חזרה למסך הבית</a>',2,'סיום',null); groupTzibbur();
+  try{ if(document.fonts?.ready) await document.fonts.ready; }catch(e){}
   let acc=0; B.forEach(b=>{b.cum=acc; acc+=b.w;}); TOTAL=acc;
   PB.forEach(x=>{
     x.a=B[x.start].cum+1; x.rsC=x.rs!=null?B[x.rs].cum:x.a; x.z=B[x.end-1].cum+B[x.end-1].w;
@@ -633,10 +634,21 @@ function replan(){ if(!ready||FREE||fit||!t0||TOTAL-curPos<3||Date.now()-planT<4
     note('בקצב הזה יישארו לך כ־<b>'+Math.round(avail-need)+' דק׳</b>. להוסיף גם את <b>'+uName(m)+'</b>?',[['כן, הוסף',async()=>{ const p=curPos; UNITS.push({id:m,end:null,plan:null}); NAMES[m]=uName(m); await load(p); toast('נוסף לתוכנית ✓'); }],['לא, תודה',null]]); } }
 setInterval(replan,5000);
 // where you got to in each piece (you can jump between pieces – each keeps its place)
-const PP={}; let prevPos=0;
+const PP={}, CONF={}; let prevPos=0;
 const inPart=(x,p)=>p>=x.a-1&&p<x.z;
 function posFor(x,p){ return inPart(x,p)?p:(PP[x.p]!=null?PP[x.p]:x.rsC); }
 function furthestRead(part,p){ return Math.max(posFor(part,p),PP[part.p]||0); }
+function confirmedRead(part,position){
+  let end=CONF[part.p]??part.rsC, edge=lineY();
+  for(let i=part.start+1;i<part.end;i++){
+    const block=B[i];
+    if(!block.el.matches('.ps,.par,.dmsl')) continue;
+    if(block.el.getBoundingClientRect().bottom<=edge+1) end=Math.max(end,block.cum+block.w);
+  }
+  end=Math.min(position,end);
+  CONF[part.p]=Math.max(CONF[part.p]??part.rsC,end);
+  return CONF[part.p];
+}
 function firstReadingGap(part){
   return part.unreadBlocks?.size?[...part.unreadBlocks].reduce((first,b)=>b.cum<first.cum?b:first):null;
 }
@@ -661,7 +673,8 @@ function readingBlockAt(target){
   const block=B[+el.dataset.readingBlock], part=PB.find(x=>x.p===block.part);
   if(!part)return null;
   const unread=part.unreadBlocks.has(block);
-  if(unread||block.savedRead||part.savedDone||block.cum+block.w<=furthestRead(part,curPos)+.1)return {part,block,unread};
+  const confirmed=confirmedRead(part,furthestRead(part,curPos));
+  if(unread||block.savedRead||part.savedDone||block.cum+block.w<=confirmed+.1)return {part,block,unread};
   return null;
 }
 function openReadingMenu(choice){
@@ -710,7 +723,7 @@ readingMenu.addEventListener('close',()=>{
   update();
 });
 function shadeReadPart(part, position, complete=part.shadedComplete||false){
-  const end=Math.max(position,PP[part.p]||0);
+  const end=position;
   const first=part.start+1;
   const previous=part.shadedUntil??first;
   const next=complete||end>=part.z?part.end:Math.max(first,idxP(end));
@@ -750,8 +763,9 @@ function reach(p){
     if(!crossed&&!inPart(part,p)) continue;
     PP[part.p]=Math.max(PP[part.p]||part.rsC,crossed?part.z:p);
     if(part.p!=='mincha'){
-      shadeReadPart(part,PP[part.p]);
-      reportRambam(part,PP[part.p]);
+      const confirmed=confirmedRead(part,PP[part.p]);
+      shadeReadPart(part,confirmed);
+      reportRambam(part,confirmed);
     }
   }
   prevPos=p;
@@ -759,6 +773,7 @@ function reach(p){
 function remW(p){ const tgt=p<GOAL-1?GOAL:TOTAL; let r=0; PB.forEach(x=>{ if(x.err) return; r+=Math.max(0,Math.min(x.z,tgt)-(inPart(x,p)?p:Math.max(x.rsC,PP[x.p]||0))); }); return r; }
 function markDone(part){
   PP[part.p]=part.z;
+  CONF[part.p]=part.z;
   part.savedDone=true;
   if(part.p==='korb') setProgress('korbanot',isoDate(today),1);
   else {
@@ -791,6 +806,7 @@ async function reopenPart(part){
   closeNav();
   resetLesson(part.p);
   delete PP[part.p];
+  delete CONF[part.p];
   delete chSaved[part.p];
   DROP.delete(part.p);
   KEEP.add(part.p);
@@ -802,7 +818,7 @@ function openNav(){
   list.replaceChildren();
   for(const part of PB){
     if(part.p==='mincha') continue;
-    const px=furthestRead(part,curPos);
+    const px=confirmedRead(part,furthestRead(part,curPos));
     const fraction=part.err?0:Math.max(0,Math.min(1,(px-part.a)/part.W));
     const done=!part.err&&!part.gaps.size&&(part.savedDone||fraction>=.98);
     const here=!part.err&&inPart(part,curPos);
@@ -918,7 +934,7 @@ function goalProgress(p){
   PB.forEach(x=>{
     if(x.err||x.p==='mincha'||x.a>=end)return;
     const partEnd=Math.min(end,x.z);
-    const position=x.savedDone?x.z:furthestRead(x,p);
+    const position=x.savedDone?x.z:confirmedRead(x,furthestRead(x,p));
     total++;
     if(position>=partEnd-0.5&&!x.gaps.size)complete++;
     wordsTotal+=partEnd-x.a;
@@ -935,10 +951,10 @@ function goalProgress(p){
   const fraction=wordsTotal?wordsDone/wordsTotal:0;
   return {end,fraction,complete,total,unitDone,unitTotal};
 }
-function miniTxt(p,need,curP){ srcButton(curP); const fin=TOTAL-p<3;
+function miniTxt(p,need,curP){ srcButton(curP); const fin=TOTAL-p<3, cp=curP?confirmedRead(curP,p):p;
   if(OPEN){ $('mini').innerHTML='<span>'+(curP?NAMES[curP.p]+' · ':'')+'הספקת: '+didTxt(p)+'</span><b>'+(t0?mmss(Date.now()-t0):'0:00')+'</b>'; return; }
   const limit=FREE||OPEN?TOTAL:GOAL;
-  const cur=curP?NAMES[curP.p]+(curP.chEnds?' פ׳ '+chN(curP,p).n+'/'+projectedCount(curP.chEnds,limit):'')+(curP.ut?' · '+Math.min(projectedCount(curP.ends,limit),curP.ends.filter(e=>e<=p+0.5).length)+'/'+projectedCount(curP.ends,limit):''):'';
+  const cur=curP?NAMES[curP.p]+(curP.chEnds?' פ׳ '+chN(curP,p).n+'/'+projectedCount(curP.chEnds,limit):'')+(curP.ut?' · '+Math.min(projectedCount(curP.ends,limit),curP.ends.filter(e=>e<=cp+0.5).length)+'/'+projectedCount(curP.ends,limit):''):'';
   const ov=$('overall').textContent.replace(/^(בסך הכל|לפי הזמן):\s*/,'').split(' · ')[0];
   const clk=FREE?(fin?'✓':'סיום '+clockIn(need+(MINCHA&&!minchaDone?MINCHA:0))):mmss(leftMs());
   $('mini').innerHTML='<span>'+(fin?'✓ סיימת':cur+(PB.filter(x=>!x.err&&x.p!=='mincha').length>1&&ov?' · סה״כ '+ov:''))+'</span><span>נשאר כ־'+fmtMin(need)+'</span><b>'+clk+'</b>'; }
@@ -949,7 +965,7 @@ function update(){ const lm=leftMs(); if(FREE){ $('clock').textContent='--:--'; 
   const projected=goalProgress(p);
   $('fill').style.width=(projected.fraction*100)+'%';
   const box=$('parts'), keepX=box.scrollLeft; box.innerHTML=''; const OV={}; let nowEl=null; let ovDone=0, ovN=0, ovD=0, ovT=0;
-  PB.forEach(x=>{ const i=document.createElement('i'); const px=furthestRead(x,p), q=Math.max(0,Math.min(x.z-x.a,px-x.a)), fr=q/Math.max(1,x.z-x.a); const uf=x.err?0:Math.min(1,q/x.W);
+  PB.forEach(x=>{ const i=document.createElement('i'); const px=confirmedRead(x,furthestRead(x,p)), q=Math.max(0,Math.min(x.z-x.a,px-x.a)), fr=q/Math.max(1,x.z-x.a); const uf=x.err?0:Math.min(1,q/x.W);
     const whole=x.G==null||x.S+x.G>=x.W-2, v=fr>=0.98&&whole?1:uf; const dn=!x.err&&v>=0.98; const cn=x.ends?Math.min(x.ut,x.ends.filter(e=>e<=px+0.5).length):0; if(!x.err&&x.p!=='mincha'){ ovN++; ovT+=x.z-x.a; ovD+=dn?x.z-x.a:Math.max(q,x.rsC-x.a); if(dn) ovDone++; if(x.ut){ const k=x.un||''; OV[k]=OV[k]||[0,0]; OV[k][0]+=dn?x.ut:Math.max(cn,x.us); OV[k][1]+=x.ut; } }
     if(!x.err&&x.p!=='mincha'){
       const done=x.rambam&&!x.rambam.mismatch?x.savedDone||x.rambam.ends.length===x.rambam.total&&px>=x.rambam.ends.at(-1)-0.2:dn||(x.p==='korb'?getProgress('korbanot',isoDate(today)):wkFrac(x.p))>=1;
@@ -973,7 +989,7 @@ function update(){ const lm=leftMs(); if(FREE){ $('clock').textContent='--:--'; 
   }
   const curP=PB.find(x=>p>=x.a-1&&p<x.z);
   const curGoal=curP?projectedCount(curP.ends,FREE||OPEN?TOTAL:GOAL):0;
-  const curDone=curP&&curP.ends?Math.min(curGoal,curP.ends.filter(e=>e<=p+0.5).length):0;
+  const curDone=curP&&curP.ends?Math.min(curGoal,curP.ends.filter(e=>e<=confirmedRead(curP,p)+0.5).length):0;
   const chapterText=curP&&curP.chEnds?' · פרקים '+chN(curP,p).n+'/'+projectedCount(curP.chEnds,FREE||OPEN?TOTAL:GOAL):'';
   const curTxt=curP&&curP.ut?' · '+NAMES[curP.p]+': '+curDone+'/'+curGoal+' '+(curP.un||'')+chapterText:'';
   $('left').innerHTML=TOTAL-p<3?'<b>✓ סיימת</b>':(tgt===GOAL&&GOAL<TOTAL-2?'עד היעד ':'נשאר ')+'כ־<b>'+fmtMin(need)+'</b> בקצב הזה'+curTxt;

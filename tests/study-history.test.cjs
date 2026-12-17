@@ -63,6 +63,11 @@ assert.equal(api.unitFrac(lesson), 1);
 assert.deepEqual(Object.keys(api.studyGaps(lesson)), []);
 assert.equal(api.wkFrac('chu:0@2020-01-05'), 1);
 
+const readerSource = fs.readFileSync(path.join(__dirname, '..', 'session.html'), 'utf8');
+assert.match(readerSource, /await document\.fonts\.ready/);
+assert.match(readerSource, /function confirmedRead\(/);
+assert.match(readerSource, /getBoundingClientRect\(\)\.bottom<=edge\+1/);
+
 const index = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const schedule = index.match(/^SCHED=(\{[^\r\n]+?\});/m);
 assert.ok(schedule, 'the dashboard loads the Torah reading schedule');
