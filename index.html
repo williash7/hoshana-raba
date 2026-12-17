@@ -951,7 +951,7 @@ function renderPray(){ const box=$('v-pray'); box.innerHTML=''; const ck=curKind
   let pieces=[]; try{ pieces=tpToday(); }catch(e){}
   ['shacharit','mincha','maariv','shema'].sort((a,b)=>(a===ck?-1:0)-(b===ck?-1:0)).forEach(k=>{ let wd=today.getDay(); try{ wd=tflDate(k).getDay(); }catch(e){}
     const id='tfl:'+k+':'+wd; let f=0; try{ const kd=tflKindDone(k); f=Math.max(kd.f,kd.pieces,wkFrac(id)); }catch(e){}
-    const late=k==='shacharit'&&tflCtx(k).lateShacharit, desc=late?'נוסח אחרי חצות · בלי ברוך שאמר, ישתבח, ברכות קריאת שמע, שמונה עשרה, תחנון וקריאת התורה':KDESC[k];
+    const late=k==='shacharit'&&tflCtx(k).lateShacharit, desc=late?'נוסח יחיד אחרי חצות · בלי ברוך שאמר, ישתבח, ברכות קריאת שמע, שמונה עשרה, תחנון, קריאת התורה וקדישים':KDESC[k];
     const d=document.createElement('div'); d.className='card'+(k===ck?' now':'')+(f>=1?' done':'');
     d.innerHTML='<h2>'+TFLNAME[k]+(k===ck?' <small style="font-family:var(--ui);font-size:.85rem;color:var(--gold)">· עכשיו</small>':late?' <small style="font-family:var(--ui);font-size:.85rem;color:var(--gold)">· אחרי חצות</small>':'')+'</h2><div class="what">'+desc+(f>=1?' · <span class="ok-t">✓ נאמרה</span>':f>0?' · '+Math.round(f*100)+'%':'')+'</div><div class="btns"></div>';
     const bt=d.querySelector('.btns'); const a=document.createElement('a'); a.className='b main'; a.href=READER()+'?u='+id+'&min=30&free=1'; a.onclick=e=>{ e.preventDefault(); location.href=READER()+'?u='+expandIds([id]).join(',')+'&min=30&free=1'; }; a.textContent=f>0&&f<1?'המשך ▶':late?'אחרי חצות ▶':'כולה ▶'; bt.appendChild(a);

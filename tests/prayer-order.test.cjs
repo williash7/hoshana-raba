@@ -80,6 +80,15 @@ const lateShema = Array.from(api.tflFilter('Blessings of the Shema', [
 const lateShemaText = api.tflPlain(lateShema.join(' '));
 assert.match(lateShemaText, /^שמע ישראל .*והיה אם שמע .*ויאמר יי אל משה אמת$/);
 assert.equal(/יוצר אור|ויציב|המשך הברכה/.test(lateShemaText), false);
+assert.match(api.tflPlain(api.tflFilter('Blessings of the Shema', ['וְהָיָה אִם שָׁמֹעַ'], afterChatzot, 's_vehaya')[0]), /^והיה אם שמע$/);
+assert.match(api.tflPlain(api.tflFilter('Blessings of the Shema', ['וַיֹּאמֶר יְיָ אֶל מֹשֶׁה'], afterChatzot, 's_vayomer')[0]), /^ויאמר יי אל משה$/);
+
+const lateKaddish = Array.from(api.tflFilter('Kaveh', [
+  '<small>קדיש יתום:</small>',
+  'יִתְגַּדַּל וְיִתְקַדַּשׁ שְׁמֵהּ רַבָּא',
+  'יְהֵא שְׁלָמָא רַבָּא מִן שְׁמַיָּא',
+], afterChatzot));
+assert.equal(lateKaddish.length, 0);
 
 const yaaleh = api.tflInline('בְּיוֹם <small>בראש חדש:</small> רֹאשׁ הַחֹדֶשׁ הַזֶּה. <small>בחוה״מ פסח:</small> חַג הַמַּצּוֹת הַזֶּה. <small>בחוה״מ סוכות:</small> חַג הַסֻּכּוֹת הַזֶּה. זָכְרֵנוּ יְיָ אֱלֹהֵינוּ בּוֹ לְטוֹבָה. וּפָקְדֵנוּ בוֹ לִבְרָכָה. וְהוֹשִׁיעֵנוּ בוֹ לְחַיִּים טוֹבִים.', rc);
 assert.match(api.tflPlain(yaaleh), /ראש החדש הזה\. זכרנו .* ופקדנו .* והושיענו/);
