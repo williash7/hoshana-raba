@@ -531,7 +531,7 @@ function weekUnits(wk,cur,history=false){ const out=[], sfx=cur?'':'@'+wk, ix=cu
     if(cur){ const cd=chasDay(); if(H.chasMode!=='free'&&!cd.done) out.push({id:'chas',g:0,wk,cur,dt:today,name:P.bookHe+' – חלק היום',w:W*(cd.target-cd.f),est:!wcGet('chas:'+wk),chasEnd:x=>cd.f+(cd.target-cd.f)*x});
       else if(cd.f<1) out.push({id:'chas',g:H.chasMode==='free'?2:3,wk,cur,dt:today,name:P.bookHe+(H.chasMode==='free'?'':' – המשך השבוע'),w:W,est:!wcGet('chas:'+wk)}); }
     else if(history||((wk>=chasSince()||(lsGet('chas-missed-weeks-v1',[])||[]).includes(wk))&&unitFrac('chas@'+wk)<1)) out.push({id:'chas@'+wk,g:1,wk,cur,name:P.bookHe+' – פרשת '+P.he+' (השלמה)',w:W,est:!wcGet('chas:'+wk)}); }
-  if(cur){ try{ for(const k of ['shacharit','mincha','maariv','shema']){ const id='tfl:'+k+':'+tflDate(k).getDay(); out.push({id,g:5,tp:TFLNAME[k],wk,cur,dt:today,name:TFLNAME[k]+' – כולה',w:wcGet('tfl:'+k)||(k==='shacharit'?4500:k==='mincha'?1500:k==='maariv'?1200:900),est:!wcGet('tfl:'+k)}); }
+  if(cur){ try{ for(const k of ['shacharit','mincha','maariv','shema']){ const id='tfl:'+k+':'+tflDate(k).getDay(), late=k==='shacharit'&&tflCtx(k).lateShacharit; out.push({id,g:5,tp:TFLNAME[k],wk,cur,dt:today,name:TFLNAME[k]+' – '+(late?'אחרי חצות':'כולה'),w:wcGet('tfl:'+k)||(k==='shacharit'?4500:k==='mincha'?1500:k==='maariv'?1200:900),est:!wcGet('tfl:'+k)}); }
       tpToday().forEach(p=>{ const k=tpKind(p[0]); out.push({id:'tp:'+p[0]+':'+tflDate(k).getDay(),g:5,tp:TFLNAME[k],piece:1,wk,cur,dt:today,name:tpName(p),w:wcGet('tp:'+p[0])||300,est:!wcGet('tp:'+p[0])}); }); }catch(e){} }
   const gaps=lsGet(STUDY_GAPS_KEY,{});
   out.forEach(u=>{ u.f=u.chasEnd?0:u.g===5?tpFrac(u.id):unitFrac(u.id,gaps); if(u.piece&&u.f>=1){ u.said=1; u.f=0; } u.rem=Math.max(1,u.w*(1-u.f));
@@ -951,9 +951,10 @@ function renderPray(){ const box=$('v-pray'); box.innerHTML=''; const ck=curKind
   let pieces=[]; try{ pieces=tpToday(); }catch(e){}
   ['shacharit','mincha','maariv','shema'].sort((a,b)=>(a===ck?-1:0)-(b===ck?-1:0)).forEach(k=>{ let wd=today.getDay(); try{ wd=tflDate(k).getDay(); }catch(e){}
     const id='tfl:'+k+':'+wd; let f=0; try{ const kd=tflKindDone(k); f=Math.max(kd.f,kd.pieces,wkFrac(id)); }catch(e){}
+    const late=k==='shacharit'&&tflCtx(k).lateShacharit, desc=late?'נוסח אחרי חצות · בלי ברוך שאמר, ישתבח, ברכות קריאת שמע, שמונה עשרה ותחנון':KDESC[k];
     const d=document.createElement('div'); d.className='card'+(k===ck?' now':'')+(f>=1?' done':'');
-    d.innerHTML='<h2>'+TFLNAME[k]+(k===ck?' <small style="font-family:var(--ui);font-size:.85rem;color:var(--gold)">· עכשיו</small>':'')+'</h2><div class="what">'+KDESC[k]+(f>=1?' · <span class="ok-t">✓ נאמרה</span>':f>0?' · '+Math.round(f*100)+'%':'')+'</div><div class="btns"></div>';
-    const bt=d.querySelector('.btns'); const a=document.createElement('a'); a.className='b main'; a.href=READER()+'?u='+id+'&min=30&free=1'; a.onclick=e=>{ e.preventDefault(); location.href=READER()+'?u='+expandIds([id]).join(',')+'&min=30&free=1'; }; a.textContent=f>0&&f<1?'המשך ▶':'כולה ▶'; bt.appendChild(a);
+    d.innerHTML='<h2>'+TFLNAME[k]+(k===ck?' <small style="font-family:var(--ui);font-size:.85rem;color:var(--gold)">· עכשיו</small>':late?' <small style="font-family:var(--ui);font-size:.85rem;color:var(--gold)">· אחרי חצות</small>':'')+'</h2><div class="what">'+desc+(f>=1?' · <span class="ok-t">✓ נאמרה</span>':f>0?' · '+Math.round(f*100)+'%':'')+'</div><div class="btns"></div>';
+    const bt=d.querySelector('.btns'); const a=document.createElement('a'); a.className='b main'; a.href=READER()+'?u='+id+'&min=30&free=1'; a.onclick=e=>{ e.preventDefault(); location.href=READER()+'?u='+expandIds([id]).join(',')+'&min=30&free=1'; }; a.textContent=f>0&&f<1?'המשך ▶':late?'אחרי חצות ▶':'כולה ▶'; bt.appendChild(a);
     if(k==='mincha'&&H.on.korbanot!==0){ const kb=document.createElement('a'); kb.className='b'; kb.href=READER()+'?u=korb&min=15&free=1'; kb.textContent=korbSaid()?'קרבנות ✓':'קרבנות ▶'; bt.appendChild(kb); }
     const pk=pieces.filter(p=>tpKind(p[0])===k);
     if(pk.length){ const ds=document.createElement('details'); ds.className='grp'; ds.style.margin='.7rem 0 0'; ds.innerHTML='<summary>קטעים <small>('+pk.length+') – לפתוח אחד, או להוסיף לתוכנית</small><span class="ch">‹</span></summary>'; keepOpen('pk:'+k,ds);

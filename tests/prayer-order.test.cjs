@@ -24,7 +24,7 @@ vm.runInContext(source + `
 `, context);
 const api = context.prayerTest;
 
-const roshChodeshChanukah = new Date(2026, 11, 10, 12);
+const roshChodeshChanukah = new Date(2026, 11, 10, 9);
 const rc = api.tflCtx('shacharit', roshChodeshChanukah);
 assert.equal(rc.rc, true);
 assert.equal(rc.chan, 6);
@@ -38,10 +38,47 @@ assert.deepEqual(
     'Shacharit, Kaveh', 'Shacharit, Aleinu', 'Shacharit, Six Remembrances']
 );
 
-const regularRoshChodesh = api.tflCtx('shacharit', new Date(2027, 1, 8, 12));
+const regularRoshChodesh = api.tflCtx('shacharit', new Date(2027, 1, 8, 9));
 assert.equal(regularRoshChodesh.rc, true);
 assert.equal(regularRoshChodesh.chan, 0);
 assert.equal(regularRoshChodesh.hallel, 'half');
+
+const beforeChatzot = api.tflCtx('shacharit', new Date(2027, 1, 9, 9));
+const afterChatzot = api.tflCtx('shacharit', new Date(2027, 1, 9, 15));
+assert.equal(beforeChatzot.lateShacharit, false);
+assert.equal(afterChatzot.lateShacharit, true);
+assert.equal(api.tflSections('shacharit', beforeChatzot).includes('Shacharit, The Amidah'), true);
+assert.equal(api.tflSections('shacharit', afterChatzot).includes('Shacharit, The Amidah'), false);
+assert.equal(api.tflSections('shacharit', afterChatzot).includes('Shacharit, Tachnun'), false);
+assert.equal(api.tflSections('shacharit', afterChatzot).includes('Shacharit, Blessings of the Shema'), true);
+
+const lateKeys = Array.from(api.tpToday(new Date(2027, 1, 9, 15)), p => p[0]);
+for (const skipped of ['s_shemaB', 's_emet', 's_amida', 's_tach']) assert.equal(lateKeys.includes(skipped), false, skipped);
+for (const kept of ['s_pzd', 's_shema', 's_vehaya', 's_vayomer', 's_ashrei']) assert.equal(lateKeys.includes(kept), true, kept);
+
+const latePzd = Array.from(api.tflFilter('Pesukei Dezimra', [
+  'קטע לפני',
+  '<small>פותחים:</small> בָּרוּךְ שֶׁאָמַר וְהָיָה הָעוֹלָם',
+  'המשך ברכת הפתיחה',
+  'מֶלֶךְ מְהֻלָּל בַּתִּשְׁבָּחוֹת',
+  'מִזְמוֹר לְתוֹדָה',
+  '<small>מסיימים:</small> יִשְׁתַּבַּח שִׁמְךָ לָעַד',
+  'המשך ברכת הסיום',
+  'מֶלֶךְ אֵל חֵי הָעוֹלָמִים',
+  'קטע אחרי',
+], afterChatzot));
+assert.equal(api.tflPlain(latePzd.join(' ')), 'קטע לפני מזמור לתודה קטע אחרי');
+
+const lateShema = Array.from(api.tflFilter('Blessings of the Shema', [
+  'ברכת יוצר אור',
+  'סוף הברכה שְׁמַע יִשְׂרָאֵל יְיָ אֱלֹהֵינוּ יְיָ אֶחָד',
+  'וְהָיָה אִם שָׁמֹעַ',
+  'וַיֹּאמֶר יְיָ אֶל מֹשֶׁה אֱמֶת | וְיַצִּיב וְנָכוֹן',
+  'המשך הברכה שאחרי שמע',
+], afterChatzot));
+const lateShemaText = api.tflPlain(lateShema.join(' '));
+assert.match(lateShemaText, /^שמע ישראל .*והיה אם שמע .*ויאמר יי אל משה אמת$/);
+assert.equal(/יוצר אור|ויציב|המשך הברכה/.test(lateShemaText), false);
 
 const yaaleh = api.tflInline('בְּיוֹם <small>בראש חדש:</small> רֹאשׁ הַחֹדֶשׁ הַזֶּה. <small>בחוה״מ פסח:</small> חַג הַמַּצּוֹת הַזֶּה. <small>בחוה״מ סוכות:</small> חַג הַסֻּכּוֹת הַזֶּה. זָכְרֵנוּ יְיָ אֱלֹהֵינוּ בּוֹ לְטוֹבָה. וּפָקְדֵנוּ בוֹ לִבְרָכָה. וְהוֹשִׁיעֵנוּ בוֹ לְחַיִּים טוֹבִים.', rc);
 assert.match(api.tflPlain(yaaleh), /ראש החדש הזה\. זכרנו .* ופקדנו .* והושיענו/);
