@@ -60,7 +60,7 @@
 .reader .t.head small { margin-top: 5px; }
 .reader .rashi {
   text-align: justify;
-  text-align-last: center;
+  text-align-last: right;
 }
 .reader .rashi > div { text-indent: 1.35em; }
 .reader .t.study-text:is(.ps,.par) p,
