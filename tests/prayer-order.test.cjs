@@ -20,7 +20,7 @@ context.window = context;
 vm.createContext(context);
 const source = fs.readFileSync(path.join(__dirname, '..', 'common.js'), 'utf8');
 vm.runInContext(source + `
-  globalThis.prayerTest = {tflCtx, tflSections, tflFilter, tpToday, tflPieceSegments, tflPlain, tflPublicLabel, tflInline, tflAddNameVerses, tflKindDone, tflSetDone, tflSelichotRef, tflShacharitMode, tflSetShacharitMode};
+  globalThis.prayerTest = {tflCtx, tflSections, tflFilter, tpToday, tflPieceSegments, tflPlain, tflPublicLabel, tflInline, tflAddNameVerses, tflKindDone, tflSetDone, tflSelichotRef, tflShacharitMode, tflSetShacharitMode, tflTorahSpecs, tflSelectTorah, tflInsertTorah};
 `, context);
 const api = context.prayerTest;
 
@@ -78,6 +78,19 @@ const fastSections = Array.from(api.tflSections('shacharit', asaraBTevet));
 assert.equal(fastSections[fastSections.indexOf('Shacharit, Tachnun') + 1], 'Fast Day Selichot');
 const fastKeys = Array.from(api.tpToday(new Date(2026, 11, 20, 9)), p => p[0]);
 assert.equal(fastKeys[fastKeys.indexOf('s_tach') + 1], 's_selichot');
+const fastTorahSpecs = Array.from(api.tflTorahSpecs(asaraBTevet));
+assert.equal(fastTorahSpecs.length, 1);
+assert.match(fastTorahSpecs[0].ref, /Fast Day Torah Reading$/);
+const fastTorah = Array.from(api.tflSelectTorah({he:['<b>קריאה בתורה לתענית ציבור</b>','וַיְחַל מֹשֶׁה']}, fastTorahSpecs[0]));
+assert.deepEqual(fastTorah, ['<b>קריאה בתורה לתענית ציבור</b>','וַיְחַל מֹשֶׁה']);
+const insertedTorah = Array.from(api.tflInsertTorah(['ברכה לפניה','<small>ואחר הקריאה יברך:</small>','ברכה לאחריה'],fastTorah));
+assert.deepEqual(insertedTorah, ['ברכה לפניה','<b>קריאה בתורה לתענית ציבור</b>','וַיְחַל מֹשֶׁה','<small>ואחר הקריאה יברך:</small>','ברכה לאחריה']);
+const chanSource = {he:Array.from({length:22},(_,i)=>'קטע '+i)};
+assert.deepEqual(Array.from(api.tflSelectTorah(chanSource,{kind:'chan',day:3})),['קטע 9','קטע 10','קטע 11']);
+assert.deepEqual(Array.from(api.tflSelectTorah({he:['<b>פרשת לך לך</b>','פסוקי לך לך']},{kind:'weekly',he:'לך־לך'})),['<b>פרשת לך לך</b>','פסוקי לך לך']);
+const tishaTorah = Array.from(api.tflTorahSpecs({torah:true,lateShacharit:false,tishaBav:true}));
+assert.equal(tishaTorah[0].kind, 'tanakh');
+assert.equal(tishaTorah[0].ref, 'Deuteronomy 4:25-40');
 const lateFast = api.tflCtx('shacharit', new Date(2026, 11, 20, 15));
 assert.equal(api.tflSelichotRef(lateFast), null);
 assert.equal(api.tflSections('shacharit', lateFast).includes('Fast Day Selichot'), false);

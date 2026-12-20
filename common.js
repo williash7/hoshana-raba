@@ -476,6 +476,46 @@ const FAST_SELICHOT={
 };
 const SELICHOT_SEC='Fast Day Selichot';
 function tflSelichotRef(c){ return c&&!c.tishaBav&&!c.lateShacharit?FAST_SELICHOT[c.fast]||null:null; }
+const TORAH_READING_REFS={
+  fast:'Siddur Sefard, Torah Readings, Fast Day Torah Reading',
+  tisha:'Deuteronomy 4:25-40',
+  rc:'Siddur Sefard, Torah Readings, Torah Reading for Rosh Chodesh',
+  purim:'Siddur Sefard, Purim, Torah Reading',
+  chan:'Siddur Sefard, Chanukah, Torah Reading',
+  weekday:'Siddur Sefard, Torah Readings, Torah Reading for Shabbat Mincha & Monday, Thursday',
+  pesach:'Siddur Sefard, Torah Readings, Torah Reading for Chol Hamoed Pesach',
+  sukkot:'Siddur Sefard, Torah Readings, Torah Reading for Chol Hamoed Sukkot'
+};
+function tflTorahSpecs(c){
+  if(!c||!c.torah||c.lateShacharit) return [];
+  if(c.tishaBav) return [{kind:'tanakh',title:'קריאת התורה לתשעה באב',ref:TORAH_READING_REFS.tisha}];
+  if(c.fast) return [{kind:'full',ref:TORAH_READING_REFS.fast}];
+  const out=[];
+  if(c.rc) out.push({kind:'full',ref:TORAH_READING_REFS.rc});
+  if(c.chan) out.push({kind:'chan',day:c.chan,ref:TORAH_READING_REFS.chan});
+  if(out.length) return out;
+  if(c.purim) return [{kind:'purim',ref:TORAH_READING_REFS.purim}];
+  if(c.chm==='pesach') return [{kind:'pesach',day:c.n,ref:TORAH_READING_REFS.pesach}];
+  if(c.chm==='sukkot') return [{kind:'sukkot',day:c.n,dia:c.dia,ref:TORAH_READING_REFS.sukkot}];
+  if(c.monThu&&SCHED){ const p=chumashFor(c.d,c.dia); if(p&&p.names&&p.names[0]) return [{kind:'weekly',name:p.names[0],he:p.he.split('-')[0],ref:TORAH_READING_REFS.weekday}]; }
+  return [];
+}
+function tflSelectTorah(j,spec){ const segs=flat(j&&j.he).filter(x=>x!=null&&String(x).trim()); if(!segs.length) return [];
+  if(spec.kind==='weekly'){ const norm=s=>tflPlain(s).replace(/[־-]/g,' ').replace(/\s+/g,' ').trim(), want=norm('פרשת '+spec.he), i=segs.findIndex(s=>norm(s)===want); return i>=0?segs.slice(i,i+2):[]; }
+  if(spec.kind==='tanakh') return ['<big><b>'+spec.title+'</b></big>'].concat(segs);
+  if(spec.kind==='chan'){ const i=3+(Math.max(1,Math.min(8,spec.day))-1)*3; return segs.slice(i,i+3); }
+  if(spec.kind==='purim') return segs.slice(0,2);
+  if(spec.kind==='pesach'){ const i=1+(Math.max(16,Math.min(20,spec.day))-16)*6; return segs.slice(i,i+6); }
+  if(spec.kind==='sukkot'){
+    const idx=Math.max(2,Math.min(7,spec.day-14));
+    if(!spec.dia) return [segs[0],segs[1],'<small>כהן, לוי, שלישי ורביעי קוראים:</small>',segs[idx]].filter(Boolean);
+    const a=[segs[0],segs[1]], from=spec.day===21?5:Math.max(2,idx-1); for(let i=from;i<=Math.min(7,idx);i++) a.push(segs[i]); return a.filter(Boolean);
+  }
+  return segs;
+}
+async function tflTorahData(c){ const specs=tflTorahSpecs(c); return Promise.all(specs.map(async spec=>({spec,j:await sefJSON(SEF+'/api/texts/'+encodeURIComponent(spec.ref)+'?context=0')}))); }
+function tflTorahSegments(data){ return (data||[]).flatMap(x=>tflSelectTorah(x.j,x.spec)); }
+function tflInsertTorah(segs,reading){ if(!reading.length) return segs; const i=segs.findIndex(s=>/^ואחר הקריאה/.test(tflPlain(s))); return i<0?segs.concat(reading):segs.slice(0,i).concat(reading,segs.slice(i)); }
 const TFL={shacharit:['Shacharit, Upon Arising','Shacharit, Morning Blessings','Shacharit, Tzitzit and Tallit','Shacharit, Tefillin','Shacharit, Morning Prayer','Shacharit, Hodu','Shacharit, Pesukei Dezimra','Shacharit, Blessings of the Shema','Shacharit, The Amidah','Shacharit, Tachnun','Shacharit, Torah Reading','Shacharit, Ashrei Uva LeZion','Shacharit, Song of the Day','Shacharit, Kaveh','Shacharit, Aleinu','Shacharit, Rabbenu Tam','Shacharit, Six Remembrances'],
   mincha:['Mincha, Korbanot','Mincha, Ashrei','Mincha, Amidah','Mincha, Tachanun','Mincha, Aleinu'], maariv:['Maariv'], shema:['Bedtime Shema']};
 const TFLNAME={shacharit:'שחרית',mincha:'מנחה',maariv:'ערבית',shema:'קריאת שמע שעל המטה'};
@@ -547,7 +587,7 @@ function tflFilter(sec,segs,c,pieceKey){ const out=[]; let mode=null, songStarte
     if(mode==='motzash'){ if(/^\s*<b>עָלֵ/.test(s)) mode=null; else { if(c.motzash) out.push(tflInline(s,c)); continue; } }
     if(/^<b>למוצאי שבת<\/b>\s*$/.test(String(s).trim())){ mode='motzash'; if(c.motzash) out.push(s); continue; }
     if(/^בעשי״ת|^בעשרת ימי תשובה/.test(lead)){ if(c.ayt) out.push('<span class="tfl-ch">'+tflInline(String(s).replace(/^\s*<small>[\s\S]*?<\/small>\s*/,''),c)+'</span>'); continue; }
-    // the long Avinu Malkeinu only in the Ten Days and on fasts; the short daily one that follows stays
+    // The long Avinu Malkeinu replaces the short daily one in the Ten Days and on fasts.
     if(/^בתענית צ[י]?בור ובעשי״ת/.test(lead)){ if(c.ayt||c.fast){ out.push(s); if(segs[i+1]&&/^אבינו מלכנו אבינו אתה/.test(tflPlain(segs[i+1]))) i++; } continue; }
     if(/^בתענית צ[י]?בור/.test(lead)){ if(c.fast&&!/הש״ץ|השליח ציבור/.test(lead)) out.push(s); continue; }
     if(/^בראש חודש ובחול המועד/.test(lead)){ if(c.rc||c.chm) out.push(tflInline(s,c)); continue; }
@@ -613,11 +653,15 @@ function omerWords(n){ const u=n%10, t=Math.floor(n/10); let w;
   return 'הַיּוֹם '+w+' שֶׁהֵם '+W+D+' לָעֹמֶר'; }
 const SEFIROT=['חסד','גבורה','תפארת','נצח','הוד','יסוד','מלכות'];
 async function partPrayer(kind,now){ const c=tflCtx(kind,now), secs=tflSections(kind,c);
-  const data=await Promise.all(secs.map(s=>sefJSON(SEF+'/api/texts/'+encodeURIComponent(tflTextRef(s,c))+'?context=0').catch(e=>({err:e}))));
+  const [data,torahData]=await Promise.all([
+    Promise.all(secs.map(s=>sefJSON(SEF+'/api/texts/'+encodeURIComponent(tflTextRef(s,c))+'?context=0').catch(e=>({err:e})))),
+    secs.includes('Shacharit, Torah Reading')?tflTorahData(c).catch(e=>{ console.warn('Torah reading text failed',e); return []; }):Promise.resolve([])
+  ]);
   const blocks=[{cls:'head',html:'<h3>'+TFLNAME[kind]+'</h3><small>'+hebOf(c.d).label+' · יום '+WEEKDAYS[c.wd]+'</small><div class="tfl-today"><b>היום בתפילה:</b> '+tflNotes(c).join(' · ')+'</div>',w:2,mark:TFLNAME[kind]}];
   secs.forEach((s,i)=>{ const j=data[i]; const short=s===SELICHOT_SEC?SELICHOT_SEC:s.split(', ').pop(); const he=tflSectionName(short);
     if(j.err){ blocks.push({cls:'msg',html:'לא הצלחתי לטעון את '+he,w:1,mark:he}); return; }
-    const segs=flat(j.he).filter(x=>x!=null&&String(x).trim()); const keep=tflAddNameVerses(short,tflFilter(short,segs,c)); if(!keep.length) return;
+    let segs=flat(j.he).filter(x=>x!=null&&String(x).trim()); if(short==='Torah Reading') segs=tflInsertTorah(segs,tflTorahSegments(torahData));
+    const keep=tflAddNameVerses(short,tflFilter(short,segs,c)); if(!keep.length) return;
     const secPublic=short==='Torah Reading'?'קריאת התורה (במנין)':''; blocks.push({cls:'head',html:'<h3>'+he+'</h3>',w:1,mark:he,public:secPublic});
     keep.forEach(x=>{ const sub=tflSubhead(short,x,c), pub=tflPublicLabel(short,x)||secPublic; if(sub) blocks.push({cls:'head',html:'<h3>'+sub+'</h3>',w:1,mark:sub,public:pub});
       const h=clean(x); const note=/^\s*<small>[\s\S]*<\/small>\s*$/.test(h)&&h.replace(/<small>[\s\S]*?<\/small>/g,'').trim()===''&&!/[\u05B0-\u05BC]/.test(h); blocks.push({cls:note?'tfl-note':'par',html:'<p>'+h+'</p>',w:pub?1:note?1:wordsOf(h),mark:sub||he,public:pub}); });
@@ -677,7 +721,11 @@ function tflPieceSegments(mode,segs,c){ if(!mode||!c.rc) return segs; const at=r
   if(mode==='ein') return e<0?[]:segs.slice(e);
   return segs; }
 async function partPiece(key){ const P=tpPiece(key); if(!P) throw new Error('?'); const kind=tpKind(key), c=tflCtx(kind);
-  const j=await sefJSON(SEF+'/api/texts/'+encodeURIComponent(tflTextRef(P[2],c))+'?context=0'); let segs=flat(j.he).filter(x=>x!=null&&String(x).trim());
+  const [j,torahData]=await Promise.all([
+    sefJSON(SEF+'/api/texts/'+encodeURIComponent(tflTextRef(P[2],c))+'?context=0'),
+    key==='s_torah'?tflTorahData(c).catch(e=>{ console.warn('Torah reading text failed',e); return []; }):Promise.resolve([])
+  ]);
+  let segs=flat(j.he).filter(x=>x!=null&&String(x).trim()); if(key==='s_torah') segs=tflInsertTorah(segs,tflTorahSegments(torahData));
   if(P[3]||P[4]){ // a marker word may start a segment or sit inside one (e.g. "…אֱלֹהֵיכֶם: אֱמֶת | וְיַצִּיב וְנָכוֹן")
     const find=m=>{ const re=tflWordRe(m); for(let k=0;k<segs.length;k++){ const mm=String(segs[k]).match(re); if(mm) return {k,i:mm.index}; } return null; };
     const A=P[3]?find(P[3]):{k:0,i:0}, Z=P[4]?find(P[4]):null; if(!A) throw new Error('לא נמצא „'+P[3]+'” בסידור');
