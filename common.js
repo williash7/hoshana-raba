@@ -545,7 +545,10 @@ function tflHallelRepeats(t){ const re=/<small>\s*(?:אודך|אבן|מאת|זה
 function tflAvinuLong(s,c){ let t=String(s);
   // The source styles the complete prayer as an instruction. Only the short
   // labels are instructions; the Avinu Malkeinu text stays at normal size.
-  if(/^\s*<small>[\s\S]*<\/small>\s*$/.test(t)) t=t.replace(/^\s*<small>/,'').replace(/<\/small>\s*$/,'');
+  if(/^\s*<small>[\s\S]*<\/small>\s*$/.test(t)){
+    t=t.replace(/<\/small>\s*$/,'').replace(/^\s*<small>([^<]*?)<br>/,'<small>$1</small><br>');
+    if(/^\s*<small>(?![\s\S]*<\/small>)/.test(t)) t=t.replace(/^\s*<small>/,'');
+  }
   if(c.fast){
     t=t.replace(/([^\s<]+)\s*\(\s*<small>בתענית ציבור:<\/small>\s*([^)]+)\)/,(_,ordinary,fast)=>fast.trim());
     t=t.replace(/<small>בעשרת ימי תשובה:<\/small>\s*<br>\s*[\s\S]*?\[\s*<small>בתענית ציבור<\/small>\s*<br>\s*([\s\S]*?)\]\s*<br>/,
@@ -556,7 +559,8 @@ function tflAvinuLong(s,c){ let t=String(s);
   }
   return t;
 }
-function tflSelichotSegments(j,c){ const source=flat(j&&j.he).filter(x=>x!=null&&String(x).trim()), local=CHABAD_FAST_SELICHOT[c&&c.fast];
+function tflFastAvinu(j,c){ const s=flat(j&&j.he).find(x=>/^בתענית צ[י]?בור ובעשי״ת/.test(smallLead(x))); return s?tflAvinuLong(s,c):''; }
+function tflSelichotSegments(j,c,fastAvinu){ const source=flat(j&&j.he).filter(x=>x!=null&&String(x).trim()), local=CHABAD_FAST_SELICHOT[c&&c.fast];
   if(!local) return source;
   const out=[]; let piyut='';
   const flushPiyut=()=>{ if(!piyut) return; const parts=piyut.split(/\s*אבותי:\s*/); parts.forEach((part,i)=>{ if(part.trim()) out.push(part.trim()); if(i<parts.length-1) out.push('<small>אבותי:</small>'); }); piyut=''; };
@@ -565,7 +569,10 @@ function tflSelichotSegments(j,c){ const source=flat(j&&j.he).filter(x=>x!=null&
     if(piyut&&/^אל מלך יושב/.test(p)){ flushPiyut(); out.push(s); return; }
     if(piyut||/^אבותי כי בטחו/.test(p)){ piyut+=(piyut?' ':'')+s; return; }
     out.push(/^ביחיד אין אומר זה/.test(p)?'<small>'+s+'</small>':s); });
-  flushPiyut(); return out;
+  flushPiyut();
+  if(fastAvinu){ const short=out.findIndex(s=>/^אבינו מלכנו אבינו אתה/.test(tflPlain(s)));
+    if(short>=0) out.splice(short,1,fastAvinu); else { const va=out.findIndex(s=>/^ואנחנו לא נדע/.test(tflPlain(s))); out.splice(va<0?out.length:va,0,fastAvinu); } }
+  return out;
 }
 function tflInline(s,c){ let t=tflThrice(String(s));
   t=t.replace(/<small>בקיץ<\/small>\s*([^(<]*?)\s*\(<small>בחורף<\/small>\s*([^)]*)\)/g,(_,a,b)=>'<span class="tfl-ch">'+(c.winterBar?b:a)+'</span>');
@@ -625,7 +632,9 @@ function tflFilter(sec,segs,c,pieceKey){ const out=[]; let mode=null, songStarte
     if(/^<b>למוצאי שבת<\/b>\s*$/.test(String(s).trim())){ mode='motzash'; if(c.motzash) out.push(s); continue; }
     if(/^בעשי״ת|^בעשרת ימי תשובה/.test(lead)){ if(c.ayt) out.push('<span class="tfl-ch">'+tflInline(String(s).replace(/^\s*<small>[\s\S]*?<\/small>\s*/,''),c)+'</span>'); continue; }
     // The long Avinu Malkeinu replaces the short daily one in the Ten Days and on fasts.
-    if(/^בתענית צ[י]?בור ובעשי״ת/.test(lead)){ if(c.ayt||c.fast){ out.push(tflAvinuLong(s,c)); if(segs[i+1]&&/^אבינו מלכנו אבינו אתה/.test(tflPlain(segs[i+1]))) i++; } continue; }
+    if(/^בתענית צ[י]?בור ובעשי״ת/.test(lead)){ if(c.fast&&sec==='Tachnun'){ if(segs[i+1]&&/^אבינו מלכנו אבינו אתה/.test(tflPlain(segs[i+1]))) i++; }
+      else if(c.ayt||c.fast){ out.push(tflAvinuLong(s,c)); if(segs[i+1]&&/^אבינו מלכנו אבינו אתה/.test(tflPlain(segs[i+1]))) i++; } continue; }
+    if(c.fast&&sec==='Tachnun'&&/^ואנחנו לא נדע/.test(latePlain)) continue;
     if(/^בתענית צ[י]?בור/.test(lead)){ if(c.fast&&!/הש״ץ|השליח ציבור/.test(lead)) out.push(s); continue; }
     if(/^בראש חודש ובחול המועד/.test(lead)){ if(c.rc||c.chm) out.push(tflInline(s,c)); continue; }
     if(/^בחנוכה ופורים/.test(lead)){ if(c.chan||c.purim) out.push(s); continue; }
@@ -694,10 +703,11 @@ async function partPrayer(kind,now){ const c=tflCtx(kind,now), secs=tflSections(
     Promise.all(secs.map(s=>s===SELICHOT_SEC&&CHABAD_FAST_SELICHOT[c.fast]?Promise.resolve({he:[]}):sefJSON(SEF+'/api/texts/'+encodeURIComponent(tflTextRef(s,c))+'?context=0').catch(e=>({err:e})))),
     secs.includes('Shacharit, Torah Reading')?tflTorahData(c).catch(e=>{ console.warn('Torah reading text failed',e); return []; }):Promise.resolve([])
   ]);
+  const tachData=data[secs.indexOf('Shacharit, Tachnun')], fastAvinu=tflFastAvinu(tachData,c);
   const blocks=[{cls:'head',html:'<h3>'+TFLNAME[kind]+'</h3><small>'+hebOf(c.d).label+' · יום '+WEEKDAYS[c.wd]+'</small><div class="tfl-today"><b>היום בתפילה:</b> '+tflNotes(c).join(' · ')+'</div>',w:2,mark:TFLNAME[kind]}];
   secs.forEach((s,i)=>{ const j=data[i]; const short=s===SELICHOT_SEC?SELICHOT_SEC:s.split(', ').pop(); const he=tflSectionName(short);
     if(j.err){ blocks.push({cls:'msg',html:'לא הצלחתי לטעון את '+he,w:1,mark:he}); return; }
-    let segs=short===SELICHOT_SEC?tflSelichotSegments(j,c):flat(j.he).filter(x=>x!=null&&String(x).trim()); if(short==='Torah Reading') segs=tflInsertTorah(segs,tflTorahSegments(torahData));
+    let segs=short===SELICHOT_SEC?tflSelichotSegments(j,c,fastAvinu):flat(j.he).filter(x=>x!=null&&String(x).trim()); if(short==='Torah Reading') segs=tflInsertTorah(segs,tflTorahSegments(torahData));
     const keep=tflAddNameVerses(short,tflFilter(short,segs,c)); if(!keep.length) return;
     const secPublic=short==='Torah Reading'?'קריאת התורה (במנין)':''; blocks.push({cls:'head',html:'<h3>'+he+'</h3>',w:1,mark:he,public:secPublic});
     keep.forEach(x=>{ const sub=tflSubhead(short,x,c), pub=tflPublicLabel(short,x)||secPublic; if(sub) blocks.push({cls:'head',html:'<h3>'+sub+'</h3>',w:1,mark:sub,public:pub});
@@ -758,11 +768,12 @@ function tflPieceSegments(mode,segs,c){ if(!mode||!c.rc) return segs; const at=r
   if(mode==='ein') return e<0?[]:segs.slice(e);
   return segs; }
 async function partPiece(key){ const P=tpPiece(key); if(!P) throw new Error('?'); const kind=tpKind(key), c=tflCtx(kind);
-  const [j,torahData]=await Promise.all([
+  const [j,torahData,tachData]=await Promise.all([
     P[2]===SELICHOT_SEC&&CHABAD_FAST_SELICHOT[c.fast]?Promise.resolve({he:[]}):sefJSON(SEF+'/api/texts/'+encodeURIComponent(tflTextRef(P[2],c))+'?context=0'),
-    key==='s_torah'?tflTorahData(c).catch(e=>{ console.warn('Torah reading text failed',e); return []; }):Promise.resolve([])
+    key==='s_torah'?tflTorahData(c).catch(e=>{ console.warn('Torah reading text failed',e); return []; }):Promise.resolve([]),
+    key==='s_selichot'?sefJSON(SEF+'/api/texts/'+encodeURIComponent('Weekday Siddur Chabad, Shacharit, Tachnun')+'?context=0').catch(()=>({he:[]})):Promise.resolve(null)
   ]);
-  const short=P[2].split(', ').pop(); let segs=short===SELICHOT_SEC?tflSelichotSegments(j,c):flat(j.he).filter(x=>x!=null&&String(x).trim()); if(key==='s_torah') segs=tflInsertTorah(segs,tflTorahSegments(torahData));
+  const short=P[2].split(', ').pop(); let segs=short===SELICHOT_SEC?tflSelichotSegments(j,c,tflFastAvinu(tachData,c)):flat(j.he).filter(x=>x!=null&&String(x).trim()); if(key==='s_torah') segs=tflInsertTorah(segs,tflTorahSegments(torahData));
   if(P[3]||P[4]){ // a marker word may start a segment or sit inside one (e.g. "…אֱלֹהֵיכֶם: אֱמֶת | וְיַצִּיב וְנָכוֹן")
     const find=m=>{ const re=tflWordRe(m); for(let k=0;k<segs.length;k++){ const mm=String(segs[k]).match(re); if(mm) return {k,i:mm.index}; } return null; };
     const A=P[3]?find(P[3]):{k:0,i:0}, Z=P[4]?find(P[4]):null; if(!A) throw new Error('לא נמצא „'+P[3]+'” בסידור');

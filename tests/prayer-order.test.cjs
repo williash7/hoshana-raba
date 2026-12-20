@@ -20,7 +20,7 @@ context.window = context;
 vm.createContext(context);
 const source = fs.readFileSync(path.join(__dirname, '..', 'common.js'), 'utf8');
 vm.runInContext(source + `
-  globalThis.prayerTest = {tflCtx, tflSections, tflFilter, tpToday, tflPieceSegments, tflPlain, tflPublicLabel, tflInline, tflAddNameVerses, tflKindDone, tflSetDone, tflSelichotRef, tflSelichotSegments, tflShacharitMode, tflSetShacharitMode, tflTorahSpecs, tflSelectTorah, tflInsertTorah};
+  globalThis.prayerTest = {tflCtx, tflSections, tflFilter, tpToday, tflPieceSegments, tflPlain, tflPublicLabel, tflInline, tflAddNameVerses, tflKindDone, tflSetDone, tflSelichotRef, tflSelichotSegments, tflFastAvinu, tflShacharitMode, tflSetShacharitMode, tflTorahSpecs, tflSelectTorah, tflInsertTorah};
 `, context);
 const api = context.prayerTest;
 
@@ -130,20 +130,27 @@ assert.equal(individualSelichotText.includes('ביחיד אין אומר זה'),
 assert.equal(individualSelichotText.includes('ויעבר יהוה על פניו'), false);
 assert.match(individualSelichotText, /סלח לנו אבינו כי חטאנו/);
 
-const fastAvinu = Array.from(api.tflFilter('Tachnun', [
-  '<small>בתענית ציבור ובעשי״ת אומרים כאן אבינו מלכנו.<br>אָבִינוּ מַלְכֵּנוּ חַדֵּשׁ (<small>בתענית ציבור:</small> בָּרֵךְ) עָלֵינוּ שָׁנָה טוֹבָה:<br><small>בעשרת ימי תשובה:</small><br>אָבִינוּ מַלְכֵּנוּ כָּתְבֵנוּ בְּסֵפֶר חַיִּים טוֹבִים:<br>[<small>בתענית ציבור</small><br><b>אָבִינוּ מַלְכֵּנוּ זָכְרֵנוּ לְחַיִּים טוֹבִים:</b>]<br>אָבִינוּ מַלְכֵּנוּ הַצְמַח לָנוּ יְשׁוּעָה בְקָרוֹב:</small>',
+const longAvinuSource = '<small>בתענית ציבור ובעשי״ת אומרים כאן אבינו מלכנו.<br>אָבִינוּ מַלְכֵּנוּ חַדֵּשׁ (<small>בתענית ציבור:</small> בָּרֵךְ) עָלֵינוּ שָׁנָה טוֹבָה:<br><small>בעשרת ימי תשובה:</small><br>אָבִינוּ מַלְכֵּנוּ כָּתְבֵנוּ בְּסֵפֶר חַיִּים טוֹבִים:<br>[<small>בתענית ציבור</small><br><b>אָבִינוּ מַלְכֵּנוּ זָכְרֵנוּ לְחַיִּים טוֹבִים:</b>]<br>אָבִינוּ מַלְכֵּנוּ הַצְמַח לָנוּ יְשׁוּעָה בְקָרוֹב:</small>';
+const fastTachnunTail = Array.from(api.tflFilter('Tachnun', [
+  longAvinuSource,
   'אָבִינוּ מַלְכֵּנוּ אָבִינוּ אָתָּה: אָבִינוּ מַלְכֵּנוּ רַחֵם עָלֵינוּ:',
   'וַאֲנַחְנוּ לֹא נֵדַע מַה נַּעֲשֶׂה:',
 ], asaraBTevet));
-assert.equal(fastAvinu.length, 2);
-assert.equal(/^\s*<small>/.test(fastAvinu[0]), false);
-assert.equal(/<\/?b>/.test(fastAvinu[0]), false);
-assert.match(api.tflPlain(fastAvinu[0]), /אבינו מלכנו ברך עלינו שנה טובה/);
-assert.match(api.tflPlain(fastAvinu[0]), /אבינו מלכנו זכרנו לחיים טובים/);
-assert.equal(api.tflPlain(fastAvinu[0]).includes('בעשרת ימי תשובה'), false);
-assert.equal(api.tflPlain(fastAvinu[0]).includes('כתבנו'), false);
-assert.equal(api.tflPlain(fastAvinu.join(' ')).includes('אבינו מלכנו אבינו אתה'), false);
-assert.match(api.tflPlain(fastAvinu[1]), /^ואנחנו לא נדע/);
+assert.deepEqual(fastTachnunTail, []);
+const longFastAvinu = api.tflFastAvinu({he:[longAvinuSource]}, asaraBTevet);
+assert.match(longFastAvinu, /^<small>בתענית ציבור ובעשי״ת[^<]*<\/small><br>/);
+assert.equal(/<\/?b>/.test(longFastAvinu), false);
+assert.match(api.tflPlain(longFastAvinu), /אבינו מלכנו ברך עלינו שנה טובה/);
+assert.match(api.tflPlain(longFastAvinu), /אבינו מלכנו זכרנו לחיים טובים/);
+assert.equal(api.tflPlain(longFastAvinu).includes('בעשרת ימי תשובה'), false);
+assert.equal(api.tflPlain(longFastAvinu).includes('כתבנו'), false);
+const orderedFastSelichot = Array.from(api.tflFilter('Fast Day Selichot',
+  api.tflSelichotSegments({he:[]}, asaraBTevet, longFastAvinu), asaraBTevet));
+const avinuAt = orderedFastSelichot.findIndex(s => /אבינו מלכנו ברך עלינו שנה טובה/.test(api.tflPlain(s)));
+const vaanachnuAt = orderedFastSelichot.findIndex(s => /^ואנחנו לא נדע/.test(api.tflPlain(s)));
+assert.ok(avinuAt >= 0);
+assert.equal(vaanachnuAt, avinuAt + 1);
+assert.equal(api.tflPlain(orderedFastSelichot.join(' ')).includes('אבינו מלכנו אבינו אתה'), false);
 
 const latePzd = Array.from(api.tflFilter('Pesukei Dezimra', [
   'קטע לפני',
