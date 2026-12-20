@@ -20,7 +20,7 @@ context.window = context;
 vm.createContext(context);
 const source = fs.readFileSync(path.join(__dirname, '..', 'common.js'), 'utf8');
 vm.runInContext(source + `
-  globalThis.prayerTest = {tflCtx, tflSections, tflFilter, tpToday, tflPieceSegments, tflPlain, tflPublicLabel, tflInline, tflAddNameVerses, tflKindDone, tflSetDone};
+  globalThis.prayerTest = {tflCtx, tflSections, tflFilter, tpToday, tflPieceSegments, tflPlain, tflPublicLabel, tflInline, tflAddNameVerses, tflKindDone, tflSetDone, tflSelichotRef};
 `, context);
 const api = context.prayerTest;
 
@@ -56,6 +56,34 @@ assert.equal(api.tflSections('shacharit', afterChatzot).includes('Shacharit, Ble
 const lateKeys = Array.from(api.tpToday(new Date(2027, 1, 9, 15)), p => p[0]);
 for (const skipped of ['s_shemaB', 's_emet', 's_amida', 's_tach', 's_torah']) assert.equal(lateKeys.includes(skipped), false, skipped);
 for (const kept of ['s_pzd', 's_shema', 's_vehaya', 's_vayomer', 's_ashrei']) assert.equal(lateKeys.includes(kept), true, kept);
+
+const asaraBTevet = api.tflCtx('shacharit', new Date(2026, 11, 20, 9));
+assert.equal(asaraBTevet.fast, 'עשרה בטבת');
+assert.match(api.tflSelichotRef(asaraBTevet), /Selichot for Asara B'Tevet$/);
+const fastSections = Array.from(api.tflSections('shacharit', asaraBTevet));
+assert.equal(fastSections[fastSections.indexOf('Shacharit, Tachnun') + 1], 'Fast Day Selichot');
+const fastKeys = Array.from(api.tpToday(new Date(2026, 11, 20, 9)), p => p[0]);
+assert.equal(fastKeys[fastKeys.indexOf('s_tach') + 1], 's_selichot');
+const lateFast = api.tflCtx('shacharit', new Date(2026, 11, 20, 15));
+assert.equal(api.tflSelichotRef(lateFast), null);
+assert.equal(api.tflSections('shacharit', lateFast).includes('Fast Day Selichot'), false);
+assert.equal(api.tflSelichotRef({fast:'תשעה באב',tishaBav:true,lateShacharit:false}), null);
+const selichotRefs = ['גדליה','עשרה בטבת','תענית אסתר','שבעה עשר בתמוז'].map(fast => {
+  const ref = api.tflSelichotRef({fast,tishaBav:false,lateShacharit:false});
+  assert.ok(ref, fast);
+  return ref;
+});
+assert.equal(new Set(selichotRefs).size, 4);
+
+const fastAvinu = Array.from(api.tflFilter('Tachnun', [
+  '<small>בתענית ציבור ובעשי״ת אומרים כאן אבינו מלכנו.</small> אָבִינוּ מַלְכֵּנוּ חָטָאנוּ לְפָנֶיךָ:',
+  'אָבִינוּ מַלְכֵּנוּ אָבִינוּ אָתָּה: אָבִינוּ מַלְכֵּנוּ רַחֵם עָלֵינוּ:',
+  'וַאֲנַחְנוּ לֹא נֵדַע מַה נַּעֲשֶׂה:',
+], asaraBTevet));
+assert.equal(fastAvinu.length, 2);
+assert.match(api.tflPlain(fastAvinu[0]), /^בתענית ציבור ובעשי״ת .* אבינו מלכנו חטאנו/);
+assert.equal(api.tflPlain(fastAvinu.join(' ')).includes('אבינו מלכנו אבינו אתה'), false);
+assert.match(api.tflPlain(fastAvinu[1]), /^ואנחנו לא נדע/);
 
 const latePzd = Array.from(api.tflFilter('Pesukei Dezimra', [
   'קטע לפני',
