@@ -58,7 +58,29 @@
 .reader .t.end { border-end-start-radius: 20px; border-end-end-radius: 20px; }
 .reader .t.head h3 { line-height: 1.3; }
 .reader .t.head small { margin-top: 5px; }
-.reader .t.ps p, .reader .t.par p, .reader .rashi { text-align: start; }
+.reader .rashi {
+  text-align: justify;
+  text-align-last: center;
+}
+.reader .rashi > div { text-indent: 1.35em; }
+.reader .t.study-text:is(.ps,.par) p,
+.reader-study:not(.reader-prayer) .t:is(.ps,.par) p {
+  text-align: justify;
+  text-align-last: center;
+  text-indent: 1.35em;
+}
+.reader .t.prayer-text:is(.ps,.par) :is(p,.tfl-tzibbur,.tfl-opt),
+.reader-study.reader-prayer .t:is(.ps,.par) :is(p,.tfl-tzibbur,.tfl-opt) {
+  text-align: justify;
+  text-align-last: center;
+  padding-inline-start: 1.35em;
+  text-indent: -1.35em;
+}
+.reader .prayer-lead {
+  font-size: 1.22em;
+  font-weight: 700;
+  line-height: 1;
+}
 .reader .t.part {
   background: var(--reader-accent);
   color: var(--gold);

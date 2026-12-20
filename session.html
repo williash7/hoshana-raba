@@ -212,7 +212,7 @@ button:focus-visible,a:focus-visible{outline:calc(2px*var(--k)) solid var(--gold
 .dock.compact .dock-toggle{align-self:center;min-height:38px;padding:5px 14px;border-color:var(--gold);color:var(--gold)}
 .dock:not(.compact) .nav-compact{display:none}
 </style>
-<link rel="stylesheet" href="reader-theme.css?v=1">
+<link rel="stylesheet" href="reader-theme.css?v=2">
 </head>
 <body class="reader reader-session">
 <header class="top" id="top">
@@ -387,6 +387,8 @@ function readingKeys(blocks){
 function addReadingBlock(b,p,key,learned){
   add(b.cls+(learned?' learned':''),b.html,b.w,b.mark,p,false,b.public);
   const block=B.at(-1);
+  const kind=splitWk(p)[0].split(':')[0];
+  readerDecorateBlock(block.el,kind==='tfl'||kind==='tp'||kind==='korb');
   block.chap=b.chap;
   block.rambam=b.rambam;
   block.readingKey=key;

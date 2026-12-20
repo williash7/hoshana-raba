@@ -104,6 +104,22 @@ function setProgress(mod,key,pct,n,t,u){
      previous.n===entry.n&&previous.t===entry.t&&previous.u===entry.u) return;
   P[mod]=entry; lsSet('progress-v1',P);
 }
+function readerDecorateBlock(el,prayer){
+  if(!el) return;
+  el.classList.add(prayer?'prayer-text':'study-text');
+  if(!prayer) return;
+  el.querySelectorAll('p,.tfl-tzibbur,.tfl-opt').forEach(p=>{
+    if(p.querySelector('.prayer-lead')) return;
+    const walker=document.createTreeWalker(p,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      if(!/[א-ת]/.test(n.data)||n.parentElement.closest('small,.ch,.v,.tfl-note,button,a')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }});
+    const n=walker.nextNode(); if(!n) return;
+    const at=n.data.search(/[א-ת]/), tail=n.data.slice(at), m=tail.match(/^[א-ת\u0591-\u05C7״׳]+/); if(!m) return;
+    const span=document.createElement('span'); span.className='prayer-lead'; span.textContent=m[0];
+    const frag=document.createDocumentFragment(); frag.append(n.data.slice(0,at),span,n.data.slice(at+m[0].length)); n.replaceWith(frag);
+  });
+}
 function getProgress(mod,key){ const p=lsGet('progress-v1',{})[mod]; return p&&p.key===key?p.pct:0; }
 function getProgressInfo(mod,key){ const p=lsGet('progress-v1',{})[mod]; return p&&p.key===key?p:null; }
 /* "40% · 12/30 פסוקים" */
