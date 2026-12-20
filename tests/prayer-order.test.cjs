@@ -20,7 +20,7 @@ context.window = context;
 vm.createContext(context);
 const source = fs.readFileSync(path.join(__dirname, '..', 'common.js'), 'utf8');
 vm.runInContext(source + `
-  globalThis.prayerTest = {tflCtx, tflSections, tflFilter, tpToday, tflPieceSegments, tflPlain, tflPublicLabel, tflInline, tflAddNameVerses, tflKindDone, tflSetDone, tflSelichotRef};
+  globalThis.prayerTest = {tflCtx, tflSections, tflFilter, tpToday, tflPieceSegments, tflPlain, tflPublicLabel, tflInline, tflAddNameVerses, tflKindDone, tflSetDone, tflSelichotRef, tflShacharitMode, tflSetShacharitMode};
 `, context);
 const api = context.prayerTest;
 
@@ -52,6 +52,20 @@ assert.equal(api.tflSections('shacharit', afterChatzot).includes('Shacharit, The
 assert.equal(api.tflSections('shacharit', afterChatzot).includes('Shacharit, Tachnun'), false);
 assert.equal(api.tflSections('shacharit', afterChatzot).includes('Shacharit, Torah Reading'), false);
 assert.equal(api.tflSections('shacharit', afterChatzot).includes('Shacharit, Blessings of the Shema'), true);
+assert.equal(afterChatzot.afterChatzot, true);
+
+api.tflSetShacharitMode('full', new Date(2027, 1, 9, 15));
+const fullAfterChatzot = api.tflCtx('shacharit', new Date(2027, 1, 9, 15));
+assert.equal(fullAfterChatzot.afterChatzot, true);
+assert.equal(fullAfterChatzot.lateShacharit, false);
+assert.equal(api.tflShacharitMode(new Date(2027, 1, 9, 15)), 'full');
+for (const section of ['Shacharit, The Amidah', 'Shacharit, Tachnun']) {
+  assert.equal(api.tflSections('shacharit', fullAfterChatzot).includes(section), true, section);
+}
+const fullLateKeys = Array.from(api.tpToday(new Date(2027, 1, 9, 15)), p => p[0]);
+for (const kept of ['s_shemaB', 's_emet', 's_amida', 's_tach']) assert.equal(fullLateKeys.includes(kept), true, kept);
+assert.equal(fullLateKeys.includes('s_torah'), false);
+api.tflSetShacharitMode('late', new Date(2027, 1, 9, 15));
 
 const lateKeys = Array.from(api.tpToday(new Date(2027, 1, 9, 15)), p => p[0]);
 for (const skipped of ['s_shemaB', 's_emet', 's_amida', 's_tach', 's_torah']) assert.equal(lateKeys.includes(skipped), false, skipped);

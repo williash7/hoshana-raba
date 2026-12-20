@@ -417,6 +417,9 @@ const addDays=(d,k)=>{ const x=new Date(d); x.setHours(12,0,0,0); x.setDate(x.ge
 function hInfo(d){ const h=hebOf(d); return {d:h.day, m:HM[h.men], men:h.men, wd:new Date(d).getDay()}; }
 // the Hebrew day the prayer belongs to: Maariv / bedtime Shema after sunset belong to the next day
 function tflDate(kind,now){ now=now||new Date(); let d=new Date(now); if((kind==='maariv'||kind==='shema')&&now.getTime()>sunsetMs(now)-10*6e4) d=addDays(now,1); return addDays(d,0); }
+const SHACHARIT_MODE_KEY='shacharit-after-chatzot-v1';
+function tflShacharitMode(now){ const d=tflDate('shacharit',now), x=lsGet(SHACHARIT_MODE_KEY,{}); return x.day===isoDate(d)&&x.mode==='full'?'full':'late'; }
+function tflSetShacharitMode(mode,now){ const d=tflDate('shacharit',now); lsSet(SHACHARIT_MODE_KEY,{day:isoDate(d),mode:mode==='full'?'full':'late'}); }
 function isFast(d){ const x=hInfo(d), wd=x.wd; const leap=hebOf(addDays(d,0)).men.startsWith('Adar ');
   if(x.m===1&&((x.d===3&&wd!==6)||(x.d===4&&wd===0))) return 'גדליה';
   if(x.m===4&&x.d===10) return 'עשרה בטבת';
@@ -448,12 +451,12 @@ function tflCtx(kind,now){ now=now||new Date(); const dia=!!lsGet('home-v1',{}).
   const hallel=chan||chm==='sukkot'?'full':(rc||chm==='pesach')?'half':null;
   const elulHR=m===12||(m===1&&n<=21);
   let omer=0; for(let k=0;k<50;k++){ const y=hInfo(addDays(d,-k)); if(y.m===7&&y.d===16){ omer=k+1; break; } } if(omer>49) omer=0;
-  const lateShacharit=kind==='shacharit'&&now.getTime()>=noonMs(now);
-  return {d,kind,dia,m,n,wd,rc,chan,fast,tishaBav:fast==='תשעה באב',purim,chm,ayt,winterGev,winterBar,noTach,monThu,torah,hallel,elulHR,omer,motzash:kind==='maariv'&&wd===0,lateShacharit}; }
+  const afterChatzot=kind==='shacharit'&&now.getTime()>=noonMs(now), lateShacharit=afterChatzot&&tflShacharitMode(now)!=='full';
+  return {d,kind,dia,m,n,wd,rc,chan,fast,tishaBav:fast==='תשעה באב',purim,chm,ayt,winterGev,winterBar,noTach,monThu,torah,hallel,elulHR,omer,motzash:kind==='maariv'&&wd===0,afterChatzot,lateShacharit}; }
 // what is different today – shown at the top of the prayer
 function tflNotes(c){ const L=[];
   if(c.lateShacharit) L.push('שחרית אחרי חצות ליחיד: בלי ברוך שאמר, ישתבח, ברכות קריאת שמע, שמונה עשרה, תחנון, קריאת התורה וקדישים');
-  else { L.push(c.winterGev?'משיב הרוח ומוריד הגשם':'מוריד הטל'); L.push(c.winterBar?'ותן טל ומטר לברכה':'ותן ברכה'); }
+  else { if(c.afterChatzot) L.push('שחרית מלאה אחרי חצות – לפי בחירתך'); L.push(c.winterGev?'משיב הרוח ומוריד הגשם':'מוריד הטל'); L.push(c.winterBar?'ותן טל ומטר לברכה':'ותן ברכה'); }
   if(c.ayt&&!c.lateShacharit) L.push('עשרת ימי תשובה: זכרנו, המלך הקדוש, המלך המשפט');
   if(c.rc){ const n=[]; if(!c.lateShacharit) n.push('יעלה ויבוא'); if(c.kind==='shacharit'){ if(!c.chan) n.push('הלל בדילוג'); n.push('מוסף'); } L.push('ראש חודש: '+n.join(', ')); }
   if(c.chm){ const n=[]; if(!c.lateShacharit) n.push('יעלה ויבוא'); if(c.kind==='shacharit') n.push(c.chm==='pesach'?'הלל בדילוג':'הלל שלם','מוסף – מהסידור'); L.push('חול המועד '+(c.chm==='pesach'?'פסח':'סוכות')+': '+n.join(', ')); }

@@ -951,10 +951,14 @@ function renderPray(){ const box=$('v-pray'); box.innerHTML=''; const ck=curKind
   let pieces=[]; try{ pieces=tpToday(); }catch(e){}
   ['shacharit','mincha','maariv','shema'].sort((a,b)=>(a===ck?-1:0)-(b===ck?-1:0)).forEach(k=>{ let wd=today.getDay(); try{ wd=tflDate(k).getDay(); }catch(e){}
     const id='tfl:'+k+':'+wd; let f=0; try{ const kd=tflKindDone(k); f=Math.max(kd.f,kd.pieces,wkFrac(id)); }catch(e){}
-    const late=k==='shacharit'&&tflCtx(k).lateShacharit, desc=late?'נוסח יחיד אחרי חצות · בלי ברוך שאמר, ישתבח, ברכות קריאת שמע, שמונה עשרה, תחנון, קריאת התורה וקדישים':KDESC[k];
+    const tc=tflCtx(k), after=k==='shacharit'&&tc.afterChatzot, late=after&&tc.lateShacharit;
+    const desc=late?'נוסח יחיד אחרי חצות · בלי ברוך שאמר, ישתבח, ברכות קריאת שמע, שמונה עשרה, תחנון, קריאת התורה וקדישים':after?'שחרית מלאה אחרי חצות · כל חלקי התפילה':KDESC[k];
     const d=document.createElement('div'); d.className='card'+(k===ck?' now':'')+(f>=1?' done':'');
-    d.innerHTML='<h2>'+TFLNAME[k]+(k===ck?' <small style="font-family:var(--ui);font-size:.85rem;color:var(--gold)">· עכשיו</small>':late?' <small style="font-family:var(--ui);font-size:.85rem;color:var(--gold)">· אחרי חצות</small>':'')+'</h2><div class="what">'+desc+(f>=1?' · <span class="ok-t">✓ נאמרה</span>':f>0?' · '+Math.round(f*100)+'%':'')+'</div><div class="btns"></div>';
-    const bt=d.querySelector('.btns'); const a=document.createElement('a'); a.className='b main'; a.href=READER()+'?u='+id+'&min=30&free=1'; a.onclick=e=>{ e.preventDefault(); location.href=READER()+'?u='+expandIds([id]).join(',')+'&min=30&free=1'; }; a.textContent=f>0&&f<1?'המשך ▶':late?'אחרי חצות ▶':'כולה ▶'; bt.appendChild(a);
+    const modeTag=after?(late?'נוסח אחרי חצות':'מלאה אחרי חצות'):'';
+    d.innerHTML='<h2>'+TFLNAME[k]+(k===ck?' <small style="font-family:var(--ui);font-size:.85rem;color:var(--gold)">· עכשיו</small>':'')+(modeTag?' <small style="font-family:var(--ui);font-size:.85rem;color:var(--gold)">· '+modeTag+'</small>':'')+'</h2><div class="what">'+desc+(f>=1?' · <span class="ok-t">✓ נאמרה</span>':f>0?' · '+Math.round(f*100)+'%':'')+'</div><div class="btns"></div>';
+    const bt=d.querySelector('.btns'), openPrayer=mode=>{ if(mode) tflSetShacharitMode(mode); location.href=READER()+'?u='+expandIds([id]).join(',')+'&min=30&free=1'; };
+    const a=document.createElement('a'); a.className='b main'; a.href=READER()+'?u='+id+'&min=30&free=1'; a.onclick=e=>{ e.preventDefault(); openPrayer(after?(late?'late':'full'):null); }; a.textContent=(f>0&&f<1?'המשך – ':'')+(late?'נוסח אחרי חצות':after?'שחרית מלאה':'כולה')+' ▶'; bt.appendChild(a);
+    if(after){ const alt=document.createElement('button'); alt.type='button'; alt.className='b'; alt.textContent=late?'שחרית מלאה ▶':'נוסח אחרי חצות ▶'; alt.onclick=()=>openPrayer(late?'full':'late'); bt.appendChild(alt); }
     const tog=document.createElement('button'); tog.type='button'; tog.className='b sm'+(f>=1?' ghost':''); tog.textContent=f>=1?'↺ סמן כלא נאמרה':'✓ סמן כנאמרה'; tog.onclick=()=>{ const done=f<1; tflSetDone(k,done); dirty(); renderView(); toast(TFLNAME[k]+' סומנה '+(done?'כנאמרה':'כלא נאמרה')); }; bt.appendChild(tog);
     if(k==='mincha'&&H.on.korbanot!==0){ const kb=document.createElement('a'); kb.className='b'; kb.href=READER()+'?u=korb&min=15&free=1'; kb.textContent=korbSaid()?'קרבנות ✓':'קרבנות ▶'; bt.appendChild(kb); }
     const pk=pieces.filter(p=>tpKind(p[0])===k);
