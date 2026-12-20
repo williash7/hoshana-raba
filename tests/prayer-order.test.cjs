@@ -20,7 +20,7 @@ context.window = context;
 vm.createContext(context);
 const source = fs.readFileSync(path.join(__dirname, '..', 'common.js'), 'utf8');
 vm.runInContext(source + `
-  globalThis.prayerTest = {tflCtx, tflSections, tflFilter, tpToday, tflPieceSegments, tflPlain, tflPublicLabel, tflInline, tflAddNameVerses, tflKindDone, tflSetDone, tflSelichotRef, tflShacharitMode, tflSetShacharitMode, tflTorahSpecs, tflSelectTorah, tflInsertTorah};
+  globalThis.prayerTest = {tflCtx, tflSections, tflFilter, tpToday, tflPieceSegments, tflPlain, tflPublicLabel, tflInline, tflAddNameVerses, tflKindDone, tflSetDone, tflSelichotRef, tflSelichotSegments, tflShacharitMode, tflSetShacharitMode, tflTorahSpecs, tflSelectTorah, tflInsertTorah};
 `, context);
 const api = context.prayerTest;
 
@@ -73,11 +73,13 @@ for (const kept of ['s_pzd', 's_shema', 's_vehaya', 's_vayomer', 's_ashrei']) as
 
 const asaraBTevet = api.tflCtx('shacharit', new Date(2026, 11, 20, 9));
 assert.equal(asaraBTevet.fast, 'עשרה בטבת');
-assert.match(api.tflSelichotRef(asaraBTevet), /Selichot for Asara B'Tevet$/);
+assert.equal(api.tflSelichotRef(asaraBTevet), 'chabad:asara-btevet');
 const fastSections = Array.from(api.tflSections('shacharit', asaraBTevet));
 assert.equal(fastSections[fastSections.indexOf('Shacharit, Tachnun') + 1], 'Fast Day Selichot');
+assert.equal(fastSections[fastSections.indexOf('Fast Day Selichot') + 1], 'Shacharit, Torah Reading');
 const fastKeys = Array.from(api.tpToday(new Date(2026, 11, 20, 9)), p => p[0]);
 assert.equal(fastKeys[fastKeys.indexOf('s_tach') + 1], 's_selichot');
+assert.equal(fastKeys[fastKeys.indexOf('s_selichot') + 1], 's_torah');
 const fastTorahSpecs = Array.from(api.tflTorahSpecs(asaraBTevet));
 assert.equal(fastTorahSpecs.length, 1);
 assert.match(fastTorahSpecs[0].ref, /Fast Day Torah Reading$/);
@@ -102,13 +104,44 @@ const selichotRefs = ['גדליה','עשרה בטבת','תענית אסתר','ש
 });
 assert.equal(new Set(selichotRefs).size, 4);
 
+const chabadSelichot = Array.from(api.tflSelichotSegments({he:[
+  'פתיחה שאינה מנוסח חב״ד',
+  'זְכֹר רַחֲמֶיךָ יְהֹוָה וַחֲסָדֶיךָ',
+  'המשך משותף',
+]}, asaraBTevet));
+assert.match(api.tflPlain(chabadSelichot[0]), /^כי עם יהוה החסד/);
+assert.equal(api.tflPlain(chabadSelichot.join(' ')).includes('פתיחה שאינה מנוסח חבד'), false);
+assert.match(api.tflPlain(chabadSelichot.join(' ')), /מלך מלא רחמים/);
+assert.ok(chabadSelichot.includes('<small>אבותי:</small>'));
+assert.ok(chabadSelichot.some(s => /^זכ(?:ו)?ר רחמיך/.test(api.tflPlain(s))));
+const chabadFastStarts = new Map([
+  ['צום גדליה', /^אשרי יושבי ביתך/],
+  ['תענית אסתר', /^קוה קוינו אל יהוה/],
+  ['שבעה עשר בתמוז', /^אל תתנו דמי לו/],
+]);
+for (const [fast, start] of chabadFastStarts) {
+  const text = Array.from(api.tflSelichotSegments({he:[]}, {fast}));
+  assert.match(api.tflPlain(text[0]), start, fast);
+  assert.ok(text.some(s => /^זכ(?:ו)?ר רחמיך/.test(api.tflPlain(s))), fast);
+}
+const individualSelichot = Array.from(api.tflFilter('Fast Day Selichot', chabadSelichot, asaraBTevet));
+const individualSelichotText = api.tflPlain(individualSelichot.join(' '));
+assert.equal(individualSelichotText.includes('ביחיד אין אומר זה'), false);
+assert.equal(individualSelichotText.includes('ויעבר יהוה על פניו'), false);
+assert.match(individualSelichotText, /סלח לנו אבינו כי חטאנו/);
+
 const fastAvinu = Array.from(api.tflFilter('Tachnun', [
-  '<small>בתענית ציבור ובעשי״ת אומרים כאן אבינו מלכנו.</small> אָבִינוּ מַלְכֵּנוּ חָטָאנוּ לְפָנֶיךָ:',
+  '<small>בתענית ציבור ובעשי״ת אומרים כאן אבינו מלכנו.<br>אָבִינוּ מַלְכֵּנוּ חַדֵּשׁ (<small>בתענית ציבור:</small> בָּרֵךְ) עָלֵינוּ שָׁנָה טוֹבָה:<br><small>בעשרת ימי תשובה:</small><br>אָבִינוּ מַלְכֵּנוּ כָּתְבֵנוּ בְּסֵפֶר חַיִּים טוֹבִים:<br>[<small>בתענית ציבור</small><br><b>אָבִינוּ מַלְכֵּנוּ זָכְרֵנוּ לְחַיִּים טוֹבִים:</b>]<br>אָבִינוּ מַלְכֵּנוּ הַצְמַח לָנוּ יְשׁוּעָה בְקָרוֹב:</small>',
   'אָבִינוּ מַלְכֵּנוּ אָבִינוּ אָתָּה: אָבִינוּ מַלְכֵּנוּ רַחֵם עָלֵינוּ:',
   'וַאֲנַחְנוּ לֹא נֵדַע מַה נַּעֲשֶׂה:',
 ], asaraBTevet));
 assert.equal(fastAvinu.length, 2);
-assert.match(api.tflPlain(fastAvinu[0]), /^בתענית ציבור ובעשי״ת .* אבינו מלכנו חטאנו/);
+assert.equal(/^\s*<small>/.test(fastAvinu[0]), false);
+assert.equal(/<\/?b>/.test(fastAvinu[0]), false);
+assert.match(api.tflPlain(fastAvinu[0]), /אבינו מלכנו ברך עלינו שנה טובה/);
+assert.match(api.tflPlain(fastAvinu[0]), /אבינו מלכנו זכרנו לחיים טובים/);
+assert.equal(api.tflPlain(fastAvinu[0]).includes('בעשרת ימי תשובה'), false);
+assert.equal(api.tflPlain(fastAvinu[0]).includes('כתבנו'), false);
 assert.equal(api.tflPlain(fastAvinu.join(' ')).includes('אבינו מלכנו אבינו אתה'), false);
 assert.match(api.tflPlain(fastAvinu[1]), /^ואנחנו לא נדע/);
 
