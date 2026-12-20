@@ -112,7 +112,14 @@ const chabadSelichot = Array.from(api.tflSelichotSegments({he:[
 assert.match(api.tflPlain(chabadSelichot[0]), /^כי עם יהוה החסד/);
 assert.equal(api.tflPlain(chabadSelichot.join(' ')).includes('פתיחה שאינה מנוסח חבד'), false);
 assert.match(api.tflPlain(chabadSelichot.join(' ')), /מלך מלא רחמים/);
-assert.ok(chabadSelichot.includes('<small>אבותי:</small>'));
+assert.ok(chabadSelichot.filter(s => /^אבותי כי בטחו/.test(api.tflPlain(s))).length > 1);
+assert.equal(chabadSelichot.includes('<small>אבותי:</small>'), false);
+assert.equal(api.tflPlain(chabadSelichot[0]).includes('פודה יהוה נפש עבדיו'), false);
+const selichotPlain=chabadSelichot.map(api.tflPlain);
+assert.equal(selichotPlain.some(s => /^ויאמר דוד אל גד/.test(s)), false);
+assert.equal(selichotPlain.some(s => /^שומר ישראל/.test(s)), false);
+assert.equal(selichotPlain.some(s => /^אבינו מלכנו אבינו אתה/.test(s)), false);
+assert.ok(selichotPlain.some(s => /^רחמנא דעני לעניי ענינא/.test(s)));
 assert.ok(chabadSelichot.some(s => /^זכ(?:ו)?ר רחמיך/.test(api.tflPlain(s))));
 const chabadFastStarts = new Map([
   ['צום גדליה', /^אשרי יושבי ביתך/],
@@ -121,8 +128,11 @@ const chabadFastStarts = new Map([
 ]);
 for (const [fast, start] of chabadFastStarts) {
   const text = Array.from(api.tflSelichotSegments({he:[]}, {fast}));
+  const plain = text.map(api.tflPlain);
   assert.match(api.tflPlain(text[0]), start, fast);
   assert.ok(text.some(s => /^זכ(?:ו)?ר רחמיך/.test(api.tflPlain(s))), fast);
+  assert.ok(plain.some(s => /^רחמנא דעני לעניי ענינא/.test(s)), fast);
+  assert.equal(plain.some(s => /^ויאמר דוד אל גד/.test(s)), false, fast);
 }
 const individualSelichot = Array.from(api.tflFilter('Fast Day Selichot', chabadSelichot, asaraBTevet));
 const individualSelichotText = api.tflPlain(individualSelichot.join(' '));
@@ -148,7 +158,9 @@ const orderedFastSelichot = Array.from(api.tflFilter('Fast Day Selichot',
   api.tflSelichotSegments({he:[]}, asaraBTevet, longFastAvinu), asaraBTevet));
 const avinuAt = orderedFastSelichot.findIndex(s => /אבינו מלכנו ברך עלינו שנה טובה/.test(api.tflPlain(s)));
 const vaanachnuAt = orderedFastSelichot.findIndex(s => /^ואנחנו לא נדע/.test(api.tflPlain(s)));
+const rahamanaAt = orderedFastSelichot.findIndex(s => /^רחמנא דעני לעניי ענינא/.test(api.tflPlain(s)));
 assert.ok(avinuAt >= 0);
+assert.equal(avinuAt, rahamanaAt + 1);
 assert.equal(vaanachnuAt, avinuAt + 1);
 assert.equal(api.tflPlain(orderedFastSelichot.join(' ')).includes('אבינו מלכנו אבינו אתה'), false);
 
