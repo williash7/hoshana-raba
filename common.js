@@ -104,11 +104,21 @@ function setProgress(mod,key,pct,n,t,u){
      previous.n===entry.n&&previous.t===entry.t&&previous.u===entry.u) return;
   P[mod]=entry; lsSet('progress-v1',P);
 }
+/* one-line prayer paragraphs have no second line to indent (see reader-theme.css) */
+const readerLineObserver=typeof ResizeObserver==='undefined'?null:new ResizeObserver(entries=>entries.forEach(({target:p})=>{
+  if(p.clientHeight) p.classList.toggle('one-line',p.clientHeight<1.5*parseFloat(getComputedStyle(p).lineHeight));
+}));
+/* siddur instructions are unvocalized; small text that is mostly vocalized is part of the prayer */
+function isVocalized(t){ const letters=(t.match(/[א-ת]/g)||[]).length, marks=(t.match(/[\u05B0-\u05BC\u05C1\u05C2\u05C7]/g)||[]).length; return letters>0&&marks>=letters*.4; }
 function readerDecorateBlock(el,prayer){
   if(!el) return;
   el.classList.add(prayer?'prayer-text':'study-text');
   if(!prayer) return;
+  el.querySelectorAll('small').forEach(s=>{ if(!isVocalized(s.textContent)) return; s.classList.add('prayer-small');
+    // an instruction line may open the same element ("כשהש״ץ חוזר הש״ע אומרים זה:")
+    const first=s.firstChild; if(first&&first.nodeType===3&&/[א-ת]/.test(first.data)&&!isVocalized(first.data)){ const note=document.createElement('span'); note.className='prayer-note'; first.replaceWith(note); note.append(first); s.closest('p')?.classList.add('after-note'); } });
   el.querySelectorAll('p,.tfl-tzibbur,.tfl-opt').forEach(p=>{
+    if(readerLineObserver) readerLineObserver.observe(p);
     if(p.querySelector('.prayer-lead')) return;
     const walker=document.createTreeWalker(p,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
       if(!/[א-ת]/.test(n.data)||n.parentElement.closest('small,.ch,.v,.tfl-note,button,a')) return NodeFilter.FILTER_REJECT;

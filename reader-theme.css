@@ -73,9 +73,29 @@
 .reader-study.reader-prayer .t:is(.ps,.par) :is(p,.tfl-tzibbur,.tfl-opt) {
   text-align: justify;
   text-align-last: center;
-  padding-inline-start: 1.35em;
-  text-indent: -1.35em;
 }
+/* Prayer paragraphs: only the second line is indented. The float is shaped so it
+   misses line 1 and ends before line 3; one-line paragraphs drop it (common.js). */
+.reader .prayer-text:is(.ps,.par) :is(p,.tfl-tzibbur,.tfl-opt):not(.one-line)::before {
+  content: "";
+  float: inline-start;
+  width: 1.35em;
+  height: 1.8lh;
+  shape-outside: inset(1.2lh 0 0 0);
+}
+/* line 1 is an instruction, so the prayer's own second line is line 3 */
+.reader .prayer-text:is(.ps,.par) p.after-note:not(.one-line)::before {
+  height: 2.8lh;
+  shape-outside: inset(2.2lh 0 0 0);
+}
+/* Small vocalized text is prayer, not an instruction: same font, only smaller. */
+.reader .prayer-text small.prayer-small {
+  font-family: inherit;
+  font-weight: inherit;
+  color: inherit;
+  font-size: .62em;
+}
+.reader .prayer-text .prayer-note { font-family: var(--ui); color: var(--textmuted); }
 .reader .prayer-lead {
   font-size: 1.22em;
   font-weight: 700;
