@@ -21,7 +21,7 @@ vm.createContext(context);
 const source = fs.readFileSync(path.join(__dirname, '..', 'common.js'), 'utf8');
 vm.runInContext(source + `
   globalThis.studyTest = {studySubjectOf, studyDueDate, recordStudyCompletion, studyLedger,
-    wkSet, wkFrac, unitFrac, studyGaps, setStudyGap, markLessonLearned, resetLesson};
+    wkSet, wkFrac, unitFrac, studyGaps, setStudyGap, markLessonLearned, resetLesson, tpFrac, tflKindDone, tflSetDone, tflPieceIds, tflWholeId};
 `, context);
 const api = context.studyTest;
 
@@ -108,4 +108,15 @@ for (const [key, value] of savedBeforeCutoff) assert.equal(memory.get(key), valu
 assert.equal(cutoff.setStudyTrackedFrom('chu', ''), true);
 assert.equal(cutoff.eligibleMakeups(lessons).length, 3);
 
+{ // a paragraph of a prayer marked as not said yet re-opens the piece and the whole prayer
+  api.tflSetDone('mincha', true);
+  assert.equal(api.tflKindDone('mincha').f, 1);
+  const piece = api.tflPieceIds('mincha').find(id => /m_amida/.test(id));
+  api.setStudyGap(piece, 'x', .2);
+  assert.equal(api.tpFrac(piece), .8);
+  assert.ok(api.tflKindDone('mincha').f < 1);
+  assert.ok(api.tpFrac(api.tflWholeId('mincha')) < 1);
+  api.setStudyGap(piece, 'x', 0);
+  assert.equal(api.tflKindDone('mincha').f, 1);
+}
 console.log('Study history tests passed');

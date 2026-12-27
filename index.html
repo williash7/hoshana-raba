@@ -442,7 +442,7 @@ nav.tabs a.on{color:#2f78d0;background:#e8eff9}
   <a href="#pray" data-v="pray"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 18.5h18M6 18.5a6 6 0 0 1 12 0M12 4v3M4.9 8.9l2 2M19.1 8.9l-2 2"/></svg>תפילה</a>
   <a href="#progress" data-v="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/></svg>התקדמות</a>
 </nav>
-<script src="common.js?v=plan4"></script>
+<script src="common.js?v=plan5"></script>
 <script src="rambam-sync.js?v=1"></script>
 <script>
 RambamSync.followPairLink();
@@ -607,12 +607,13 @@ function cleanArchive(all){ if(!DMX||!DMX.byWk) return; Object.keys(DMX.byWk).fo
 // Korbanos before Mincha: on by default between midday and sunset (until said today)
 // Mincha time: from midday (chatzot) until a little after sunset – only then is Korbanos offered
 function minchaTime(){ try{ const n=new Date(); return n.getTime()>=noonMs(n) && n.getTime()<sunsetMs(n)+20*6e4; }catch(e){ return false; } }
-const korbSaid=()=>getProgress('korbanot',isoDate(today))>=1||(()=>{ try{ return tpFrac('tp:m_korb:'+today.getDay())>=1||tflKindDone('mincha').f>=1; }catch(e){ return false; } })();
+const korbSaid=()=>korbFrac()>=1||(()=>{ try{ if(Object.keys(studyGaps('korb')).length) return false; return tpFrac('tp:m_korb:'+today.getDay())>=1||tflKindDone('mincha').f>=1; }catch(e){ return false; } })();
 const MKN={chu:'חומש',tan:'תניא',teh:'תהילים',chas:'חסידות על הפרשה',shm:'שניים מקרא'};
 const mkKey=u=>{ const a=splitWk(u.id)[0].split(':'); return a[0]==='dm'?a[1]:a[0]; };
 
 /* ---------- units, default plan, my plan ---------- */
-const KORB=()=>({id:'korb',name:'קרבנות למנחה',g:-1,f:0,w:KORB_WORDS()*(PR()?pace()/printWpm():1),rem:KORB_WORDS()*(PR()?pace()/printWpm():1),korb:1,tp:'מנחה'});
+const KORB=()=>korbLeft({id:'korb',name:'קרבנות למנחה',g:-1,f:0,w:KORB_WORDS()*(PR()?pace()/printWpm():1),rem:KORB_WORDS()*(PR()?pace()/printWpm():1),korb:1,tp:'מנחה'});
+function korbLeft(u){ const f=korbFrac(); if(f>0&&f<1) u.rem=Math.max(1,u.w*(1-f)); return u; }
 const korbAvail=()=>minchaTime()&&!korbSaid()&&H.on.korbanot!==0;
 let UCACHE=null, UCT=0;
 function units(){ if(UCACHE&&Date.now()-UCT<400) return UCACHE; const all=catalog(); if(korbAvail()) all.unshift(KORB()); UCACHE=all; UCT=Date.now(); return all; }

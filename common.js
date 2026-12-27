@@ -156,7 +156,7 @@ function trk(){ let T=lsGet('track-v2',null); if(!T){ T={}; const W=lsGet('week-
 function wkAll(wk){ return trk()[wk||wkId()]||{}; }
 function wkFrac(id){ const [b,w]=splitWk(id); return (trk()[w]||{})[b]||0; }
 const STUDY_GAPS_KEY='study-unread-blocks-v1';
-function studyLessonKey(id){ const [b,w]=splitWk(id); return b+'@'+w; }
+function studyLessonKey(id){ const [b,w]=splitWk(id); return (b==='korb'?'korb:'+isoDate(new Date()):b)+'@'+w; }   // Korbanos are said anew every day
 function studyGaps(id,all=lsGet(STUDY_GAPS_KEY,{})){ return all[studyLessonKey(id)]||{}; }
 function setStudyGap(id,block,weight){
   const all=lsGet(STUDY_GAPS_KEY,{}), key=studyLessonKey(id), gaps=all[key]||{};
@@ -783,7 +783,10 @@ function tpName(p,now){ if(p&&p[0]==='s_ashrei'&&!tflCtx('shacharit',now).rc) re
 // one prayer, many places: the whole prayer, its pieces, and (for Mincha) the Korbanos card are kept in step
 function tflWholeId(kind){ return 'tfl:'+kind+':'+tflDate(kind).getDay(); }
 function tflPieceIds(kind){ const pre=kind[0]==='s'&&kind==='shacharit'?'s_':kind==='mincha'?'m_':null; if(!pre) return []; return tpToday().filter(p=>p[0].startsWith(pre)).map(p=>'tp:'+p[0]+':'+tflDate(kind).getDay()); }
-function tflKindDone(kind){ const w=wkFrac(tflWholeId(kind)); const ids=tflPieceIds(kind); const pf=ids.length?ids.filter(id=>wkFrac(id)>=1).length/ids.length:0;
+// how much was said, less the paragraphs marked as not said yet
+const saidFrac=(id,f=wkFrac(id))=>studyFractionWithoutGaps(f,studyGaps(id));
+const korbFrac=()=>saidFrac('korb',getProgress('korbanot',isoDate(new Date())));   // today's Korbanos
+function tflKindDone(kind){ const ids=tflPieceIds(kind), open=ids.some(id=>Object.keys(studyGaps(id)).length), w0=saidFrac(tflWholeId(kind)), w=open?Math.min(w0,.998):w0; const pf=ids.length?ids.filter(id=>saidFrac(id)>=1).length/ids.length:0;
   return {f:pf>=1?1:w, pieces:pf}; }
 function tflSetDone(kind,done){ const ids=[tflWholeId(kind),...tflPieceIds(kind)];
   ids.forEach(id=>done?markLessonLearned(id):resetLesson(id)); if(done) tpSynced(tflWholeId(kind),1); }
@@ -793,8 +796,8 @@ function tflOpenIds(kind,skipKorb){ const ids=tflPieceIds(kind).filter(id=>!(ski
 function tflPrepWhole(kind){ if(kind!=='shacharit') return; const wd=tflDate(kind).getDay(); if(wkFrac('tp:s_shemaB:'+wd)>=1) return;
   ['s_shema','s_vehaya','s_vayomer'].forEach(k=>{ const id='tp:'+k+':'+wd; if(wkFrac(id)>=1) wkSet(id,0,true); }); }
 function tpFrac(id){ const [b]=splitWk(id), a=b.split(':'); if(a[0]==='tp'){ const kind=tpKind(a[1]); let f=wkFrac(id); if(wkFrac(tflWholeId(kind))>=1) f=1;
-    if(a[1]==='m_korb'&&getProgress('korbanot',isoDate(new Date()))>=1) f=1; return f; }
-  if(a[0]==='tfl'){ const d=tflKindDone(a[1]); return Math.max(d.f,d.pieces); } return wkFrac(id); }
+    if(a[1]==='m_korb'&&korbFrac()>=1) f=1; return saidFrac(id,f); }
+  if(a[0]==='tfl'){ const d=tflKindDone(a[1]); return Math.max(d.f,d.pieces); } return saidFrac(id); }
 function tpSynced(id,v){ const [b]=splitWk(id), a=b.split(':'); if(v<1) return;
   if(a[0]==='tp'&&a[1]==='m_korb') setProgress('korbanot',isoDate(new Date()),1);
   if(a[0]==='tfl'&&a[1]==='mincha') setProgress('korbanot',isoDate(new Date()),1); }
