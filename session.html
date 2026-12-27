@@ -112,7 +112,7 @@ button:focus-visible,a:focus-visible{outline:calc(2px*var(--k)) solid var(--gold
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--dockH,calc(76px*var(--k))) + calc(18px*var(--k)));z-index:25;background:#2c3046;color:var(--ink);padding:calc(9px*var(--k)) calc(16px*var(--k));border-radius:calc(20px*var(--k));font-size:calc(14px*var(--k));opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1}
 @media (max-width:380px){ .day .dt b{font-size:calc(18px*var(--k))} .ctl{min-width:calc(42px*var(--k));padding:0 calc(7px*var(--k))} .speed button{width:calc(42px*var(--k))} }
-.timebox{text-align:left;min-width:0}
+.timebox{text-align:left;flex:none}
 .timebox b{display:block;font-family:var(--serif);font-size:calc(24px*var(--k));color:var(--gold);font-variant-numeric:tabular-nums;direction:ltr;text-align:left}
 .timebox span{font-size:calc(12px*var(--k));color:var(--muted);white-space:nowrap}
 .parts{display:flex;gap:calc(6px*var(--k));flex-wrap:nowrap;overflow-x:auto;margin-top:calc(4px*var(--k));scrollbar-width:none;padding-bottom:calc(2px*var(--k));max-width:100%}
@@ -779,7 +779,7 @@ function reach(p){
   }
   prevPos=p;
 }
-function remW(p){ const tgt=p<GOAL-1?GOAL:TOTAL; let r=0; PB.forEach(x=>{ if(x.err) return; r+=Math.max(0,Math.min(x.z,tgt)-(inPart(x,p)?p:Math.max(x.rsC,PP[x.p]||0))); }); return r; }
+function remW(p,all){ const tgt=!all&&p<GOAL-1?GOAL:TOTAL; let r=0; PB.forEach(x=>{ if(x.err) return; r+=Math.max(0,Math.min(x.z,tgt)-(inPart(x,p)?p:Math.max(x.rsC,PP[x.p]||0))); }); return r; }
 function markDone(part){
   PP[part.p]=part.z;
   CONF[part.p]=part.z;
@@ -998,8 +998,11 @@ function miniTxt(p,need,curP){ srcButton(curP); const fin=TOTAL-p<3, cp=curP?con
   const limit=FREE||OPEN?TOTAL:GOAL;
   const cur=curP?NAMES[curP.p]+(curP.chEnds?' פ׳ '+chN(curP,p).n+'/'+projectedCount(curP.chEnds,limit):'')+(curP.ut?' · '+Math.min(projectedCount(curP.ends,limit),curP.ends.filter(e=>e<=cp+0.5).length)+'/'+projectedCount(curP.ends,limit):''):'';
   const ov=$('overall').textContent.replace(/^(בסך הכל|לפי הזמן):\s*/,'').split(' · ')[0];
-  const clk=FREE?(fin?'✓':'סיום '+clockIn(need+(MINCHA&&!minchaDone?MINCHA:0))):mmss(leftMs());
+  const clk=fin?'✓':'סיום '+endAt(need);
   $('mini').innerHTML='<span>'+(fin?'✓ סיימת':cur+(PB.filter(x=>!x.err&&x.p!=='mincha').length>1&&ov?' · סה״כ '+ov:''))+'</span><span>נשאר כ־'+fmtMin(need)+'</span><b>'+clk+'</b>'; }
+// when you will finish at this pace; past the time you set – also by how much
+const endAt=need=>clockIn(need+(MINCHA&&!minchaDone?MINCHA:0));
+function endTxt(need){ const over=need-readLeftMs()/6e4; return over<1?'<span class="fit">סיום ב־<b>'+endAt(need)+'</b></span>':'<span class="nofit">סיום ב־<b>'+endAt(need)+'</b> · חריגה של '+fmtMin(over)+'</span>'; }
 function update(){ const lm=leftMs(); if(FREE){ $('clock').textContent='--:--'; $('clockLbl').textContent=t0?'למדת '+mmss(Date.now()-t0):'שעת סיום משוערת'; } else { $('clock').textContent=mmss(lm); $('clockLbl').textContent=UNTIL?(lm>=0?'נותרו עד '+UNTIL:'עברה השעה '+UNTIL):!t0?'השעון יתחיל בלחיצה על ▶':(lm>=0?'נותרו מתוך '+BUDGET+' דק׳':'עבר הזמן שהגדרת'); }
   if(!ready) return;
   updateLiveGoal();
@@ -1023,7 +1026,7 @@ function update(){ const lm=leftMs(); if(FREE){ $('clock').textContent='--:--'; 
       if(a[0]==='teh'&&+a[1]===T.day) setProgress('tehillim',T.key,v,v>=1?x.ut:cn,x.ut,x.un); } });
   box.scrollLeft=keepX; if(nowEl&&nowEl.textContent.split(' ')[0]!==update.lastNow){ update.lastNow=nowEl.textContent.split(' ')[0]; try{ nowEl.scrollIntoView({block:'nearest',inline:'start'}); }catch(e){} }
   box.style.display=box.children.length?'':'none';
-  const tgt=p<GOAL-1?GOAL:TOTAL, lw=remW(p), need=lw/wpm;
+  const tgt=p<GOAL-1?GOAL:TOTAL, lw=remW(p), need=lw/wpm, needAll=remW(p,true)/wpm;   // needAll: to the end of everything in this session
   // Show progress against the live time-based target, not every loaded lesson.
   $('overallRow').style.display=projected.total?'':'none';
   if(projected.total){
@@ -1035,10 +1038,10 @@ function update(){ const lm=leftMs(); if(FREE){ $('clock').textContent='--:--'; 
   const chapterText=curP&&curP.chEnds?' · פרקים '+chN(curP,p).n+'/'+projectedCount(curP.chEnds,FREE||OPEN?TOTAL:GOAL):'';
   const curTxt=curP&&curP.ut?' · '+NAMES[curP.p]+': '+curDone+'/'+curGoal+' '+(curP.un||'')+chapterText:'';
   $('left').innerHTML=TOTAL-p<3?'<b>✓ סיימת</b>':(tgt===GOAL&&GOAL<TOTAL-2?'עד היעד ':'נשאר ')+'כ־<b>'+fmtMin(need)+'</b> בקצב הזה'+curTxt;
-  miniTxt(p,need,curP);
+  miniTxt(p,FREE||OPEN?need:needAll,curP);
   if(OPEN){ openMore(p); const fin=TOTAL-p<3&&!MORE.length; $('clock').textContent=t0?mmss(Date.now()-t0):'0:00'; $('clockLbl').textContent=fin?'✓ סיימת את כל מה שפתוח':'זמן לימוד · בלי הגבלה'; $('left').innerHTML='הספקת עכשיו: <b>'+didTxt(p)+'</b>'+(MORE.length?' · עוד '+MORE.length+' בתור':''); $('pace').innerHTML=''; $('spd').textContent=Math.round(wpm); return; }
   if(FREE){ const fin=TOTAL-p<3; $('clock').textContent=fin?'✓':clockIn(need+(MINCHA&&!minchaDone?MINCHA:0)); $('clockLbl').textContent=fin?'סיימת'+(t0?' · '+mmss(Date.now()-t0):''):(t0?'סיום משוער · למדת '+mmss(Date.now()-t0):'שעת סיום משוערת בקצב הזה'); $('pace').innerHTML=''; $('spd').textContent=Math.round(wpm); return; }
-  $('pace').innerHTML=lw<3?(TOTAL-p<3?'':'<span class="fit">הגעת ליעד ✓</span>'):(need<=readLeftMs()/6e4+0.05?'<span class="fit">מספיק בזמן</span>':'<span class="nofit">חסרות '+fmtMin(need-readLeftMs()/6e4)+'</span>');
+  $('pace').innerHTML=lw<3?(TOTAL-p<3?'':'<span class="fit">הגעת ליעד ✓</span>'):endTxt(needAll);
   $('spd').textContent=Math.round(wpm); }
 // the status bar can be made small: progress bar + one short line
 let HMIN=!!lsGet('hdr-min-v1',false);
