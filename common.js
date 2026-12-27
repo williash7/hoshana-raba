@@ -105,8 +105,8 @@ function setProgress(mod,key,pct,n,t,u){
   P[mod]=entry; lsSet('progress-v1',P);
 }
 /* one-line prayer paragraphs have no second line to indent (see reader-theme.css) */
-const readerLineObserver=typeof ResizeObserver==='undefined'?null:new ResizeObserver(entries=>entries.forEach(({target:p})=>{
-  if(p.clientHeight) p.classList.toggle('one-line',p.clientHeight<1.5*parseFloat(getComputedStyle(p).lineHeight));
+const readerLineObserver=typeof ResizeObserver==='undefined'?null:new ResizeObserver(entries=>requestAnimationFrame(()=>{ // next frame: changing layout inside the callback raises a window error
+  entries.map(({target:p})=>[p,p.clientHeight,parseFloat(getComputedStyle(p).lineHeight)]).forEach(([p,h,lh])=>{ if(h) p.classList.toggle('one-line',h<1.5*lh); });
 }));
 /* siddur instructions are unvocalized; small text that is mostly vocalized is part of the prayer */
 function isVocalized(t){ const letters=(t.match(/[א-ת]/g)||[]).length, marks=(t.match(/[\u05B0-\u05BC\u05C1\u05C2\u05C7]/g)||[]).length; return letters>0&&marks>=letters*.4; }
