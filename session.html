@@ -626,7 +626,7 @@ let planT=0, moreAsked=new Set();
 function note(html,btns,ms){ document.querySelectorAll('.offer.plan').forEach(e=>e.remove()); const d=document.createElement('div'); d.className='offer plan'; d.innerHTML=html+(btns&&btns.length?'<div>'+btns.map(b=>'<button>'+b[0]+'</button>').join('')+'</div>':'');
   (btns||[]).forEach((b,i)=>d.querySelectorAll('button')[i].onclick=()=>{ d.remove(); b[1]&&b[1](); }); document.body.appendChild(d); if(ms) setTimeout(()=>d.remove(),ms); }
 function replan(){ if(!ready||FREE||fit||!t0||TOTAL-curPos<3||Date.now()-planT<45000) return;
-  const avail=readLeftMs()/6e4, need=remW(curPos)/wpm, live=PB.filter(x=>!x.err&&x.p!=='mincha'&&x.p!=='korb');
+  const avail=readLeftMs()/6e4, need=remW(curPos)/wpm, live=PB.filter(x=>!x.err&&!/^(mincha$|korb|tp:|tfl:)/.test(x.p));
   if(need>avail+1.5){ const c=live.filter(x=>!DROP.has(x.p)&&!KEEP.has(x.p)&&x.a-1>curPos+5&&x.a-1<GOAL0).pop(); if(!c) return;
     DROP.add(c.p); setGoal(); planT=Date.now(); update();
     note('בקצב הזה לא תספיק את הכל בזמן – <b>'+NAMES[c.p]+'</b> ירד מהתוכנית.',[['השאר בכל זאת',()=>{ DROP.delete(c.p); KEEP.add(c.p); setGoal(); update(); }],['בסדר',null]],15000); return; }

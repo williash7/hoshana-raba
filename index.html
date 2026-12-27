@@ -172,6 +172,49 @@ details.sub>summary small{font-weight:400;color:var(--mut)}
 .foot{font-size:.78rem;color:var(--mut);text-align:center;margin:1.2rem .5rem 0;line-height:1.5}
 .inst ol{margin:.4rem 0 .2rem;padding-inline-start:1.2rem;font-size:.85rem;line-height:1.6;color:var(--mut)}
 
+/* personal route */
+.rt-time{display:flex;align-items:center;gap:.7rem;width:100%;text-align:right;border:1px solid var(--ln);border-radius:1rem;background:var(--sf);padding:.7rem .9rem;margin:.2rem 0 .8rem;box-shadow:0 .2rem .8rem rgba(38,46,58,.04)}
+.rt-time svg{width:1.6rem;height:1.6rem;flex:none;color:var(--plan-link)}
+.rt-time>span{flex:1;min-width:0}
+.rt-time b{display:block;font-size:1.08rem}
+.rt-time small{display:block;color:var(--plan-muted);font-size:.86rem;line-height:1.4;margin-top:.1rem}
+.rt-time em{font-style:normal;font-weight:700;font-size:.85rem;color:var(--plan-link);flex:none}
+.rt-time.warn{border-color:var(--warn)}
+.rt-list .prow{align-items:center;min-height:3.7rem;margin-bottom:.45rem;padding:.4rem .3rem .4rem .1rem;border:1px solid var(--ln);border-radius:1rem;box-shadow:0 .2rem .8rem rgba(38,46,58,.04)}
+.rt-list .prow.below{opacity:1;background:transparent;border-style:dashed;box-shadow:none}
+.rt-list .prow.below .nm b{color:var(--mut)}
+.rt-list .num{flex:none;width:1.75rem;height:1.75rem;margin-inline-start:.45rem;border-radius:50%;display:grid;place-items:center;background:var(--gold2);color:var(--plan-link);font-weight:800;font-size:.9rem}
+.rt-list .pray .num{background:#f8efda;color:#8a6220}
+[data-theme="dark"] .rt-list .pray .num{background:#3b3322;color:#e2bf7c}
+.rt-list .prow .nm small{color:var(--plan-muted);font-size:.83rem}
+.rt-list .prow .nm small.no{color:#a8562a;font-weight:700}
+[data-theme="dark"] .rt-list .prow .nm small.no{color:var(--warn)}
+.rt-list .prow .tm{text-align:center;color:var(--plan-muted)}
+.rt-list .prow .mo{width:2.75rem;height:2.75rem;color:var(--plan-muted)}
+.rt-list .prow .hd{width:2.2rem;height:2.75rem;color:var(--plan-muted)}
+.rt-add{width:100%;min-height:3.2rem;border:2px dashed var(--plan-link);border-radius:1rem;background:transparent;color:var(--plan-link);font-weight:800;font-size:1.02rem}
+.rt-empty{padding:1rem .3rem;color:var(--plan-muted);line-height:1.5;text-align:center}
+.rt-saved{display:flex;flex-wrap:wrap;gap:.45rem;margin:.2rem 0 1rem}
+.rt-chip{min-height:2.75rem;border:1px solid var(--ln2);border-radius:.8rem;background:var(--sf);color:var(--ink);padding:.35rem .75rem;font-size:.93rem;font-weight:600;line-height:1.2;text-align:center;text-decoration:none;display:inline-flex;flex-direction:column;align-items:center;justify-content:center}
+.rt-chip small{font-weight:400;font-size:.78rem;color:var(--mut)}
+.rt-chip.on{background:var(--plan-start,#526f25);border-color:transparent;color:var(--plan-start-text,#fff)}
+.rt-chip.on small{color:inherit}
+.rt-chip:disabled{opacity:.55;background:transparent;border-style:dashed}
+.rt-pick{display:flex;flex-direction:column;max-height:90dvh;padding-bottom:0}
+.rt-pick{--plan-link:#245e9b;--plan-start:#526f25;--plan-start-text:#fff}
+[data-theme="dark"] .rt-pick{--plan-link:#a6ccfa;--plan-start:#bbd17c;--plan-start-text:#202913}
+.sheet.rt-pick h3{font-family:var(--ui);font-weight:800;margin-bottom:.1rem}
+.rt-hint{color:var(--mut);font-size:.88rem;margin-bottom:.4rem}
+.rt-body{overflow:auto;flex:1;min-height:0;overscroll-behavior:contain;padding-bottom:.6rem}
+.rt-body h4{margin:.9rem 0 .45rem;font-size:.95rem;color:var(--plan-link)}
+.rt-chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.rt-sub{border-top:1px solid var(--ln);padding:.6rem 0}
+.rt-sub>b{display:block;margin-bottom:.4rem;font-size:1rem}
+.rt-body details{margin-top:.5rem}
+.rt-body summary{min-height:2.6rem;display:flex;align-items:center;color:var(--plan-link);font-weight:700;font-size:.9rem;cursor:pointer}
+.rt-foot{flex:none;padding:.6rem 0 calc(.8rem + env(safe-area-inset-bottom,0px));border-top:1px solid var(--ln)}
+.rt-foot button{width:100%;min-height:3rem;border:0;border-radius:.85rem;background:var(--plan-start);color:var(--plan-start-text);font-weight:800;font-size:1.02rem}
+
 /* sheet + toast */
 .shade{position:fixed;inset:0;z-index:50;background:rgba(5,6,12,.6)}
 .sheet{position:fixed;inset:auto 0 0 0;z-index:51;background:var(--sf);border-radius:1.2rem 1.2rem 0 0;padding:.6rem .9rem calc(1rem + env(safe-area-inset-bottom,0px));max-width:40rem;margin:0 auto}
@@ -380,7 +423,7 @@ nav.tabs a.on{color:#2f78d0;background:#e8eff9}
 <div class="act" id="act" hidden><div class="plan-dock">
   <button class="go" id="go" type="button">התחל ללמוד</button>
   <details class="plan-time" id="planTime">
-    <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>זמן לימוד</summary>
+    <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="ptLbl">זמן</span></summary>
     <div class="plan-time-panel">
       <input type="time" id="uNative" tabindex="-1" aria-hidden="true" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;inset:auto auto 0 0">
       <div class="tseg" id="tseg"><button type="button" data-m="open">חופשי</button><button type="button" data-m="dur">משך</button><button type="button" data-m="until">עד שעה</button><button type="button" data-m="free">כל הקטעים</button></div>
@@ -570,7 +613,9 @@ function defaultSel(all){ const ids=[]; const k=all.find(u=>u.korb);
   // separate from the current parsha. Keep the older portion before this week's.
   eligibleMakeups(all.filter(u=>u.shm&&!u.cur&&u.f<1)).sort(byDay).forEach(u=>ids.push(u.id));
   all.filter(u=>u.g===0&&u.f<1).forEach(u=>ids.push(u.id));
-  eligibleMakeups(all.filter(u=>u.g===1&&u.cur&&u.f<1)).sort(byDay).forEach(u=>ids.push(u.id));
+  // make-ups: subject after subject, oldest day first (one step per subject)
+  const late=eligibleMakeups(all.filter(u=>u.g===1&&u.cur&&u.f<1)).sort(byDay), order=[...new Set(late.map(makeupTrack))];
+  order.forEach(k=>late.filter(u=>makeupTrack(u)===k).forEach(u=>ids.push(u.id)));
   if(k&&P.korbPos==='end') ids.push(k.id); return ids; }
 const isCustom=()=>P.selDay===isoDate(today)&&Array.isArray(P.sel);
 function curSel(all){ return isCustom()?P.sel.slice():defaultSel(all); }
@@ -581,7 +626,7 @@ function removeFromPlan(id){ const all=units(); setSel(curSel(all).filter(x=>x!=
 function queuePlanIds(ids,front=false){
   addToPlan(ids,front);
   if(VIEW==='plan')renderView();
-  else toast('נוסף ללימוד האישי');
+  else toast('נוסף למסלול האישי');
 }
 function personalPlanLesson(){
   const chapters=personalKapitels();
@@ -604,14 +649,23 @@ function planUnits(){
   }
   return all;
 }
-// the plan in order, with the gold line where the time runs out
+// a prayer in the route is never shortened or dropped: its time is set aside first, and study fills the rest
+const isPrayer=u=>!!u.korb||u.g===5;
+const planBase=id=>id.split('~')[0];
 function layout(){ const all=planUnits(), byId=new Map(all.map(u=>[u.id,u]));
   const ids=curSel(all).filter(id=>byId.has(id)&&byId.get(id).f<1);
-  const wpm=pace(), budget=availMin()*wpm; let acc=0, cut=-1; const rows=[];
-  ids.forEach((id,i)=>{ const u=byId.get(id); if(cut>=0){ rows.push({u,w:u.rem,below:true}); return; }
-    if(acc+u.rem<=budget*1.05){ rows.push({u,w:u.rem}); acc+=u.rem; return; }
-    const left=budget-acc; if(left>=3*wpm&&!u.korb){ rows.push({u,w:left,partial:true}); acc=budget; cut=i+1; } else { rows.push({u,w:u.rem,below:true}); cut=i; } });
-  return {all,byId,ids,rows,cut,acc}; }
+  // a piece of the prayer that has its own step (e.g. Rabbenu Tam) is not counted again in the whole prayer
+  ids.forEach(id=>{ const m=/^tfl:(\w+):/.exec(id); if(!m) return; const u=byId.get(id), own=tflPieceIds(m[1]).filter(x=>ids.includes(x)||(ids.includes('korb')&&/^tp:m_korb:/.test(x)));
+    if(own.length) byId.set(id,Object.assign({},u,{rem:Math.max(1,u.rem-own.reduce((a,x)=>a+((byId.get(x)||{}).rem||0),0))})); });
+  const wpm=pace(), budget=availMin()*wpm, fixed=ids.reduce((a,id)=>a+(isPrayer(byId.get(id))?byId.get(id).rem:0),0);
+  let room=Math.max(0,budget-fixed)+(budget===Infinity?0:budget*.05), acc=0, over=false; const fit=new Map();
+  // in a route you built, today's lessons come before make-ups when time is short (the reading order stays yours)
+  const study=ids.filter(id=>!isPrayer(byId.get(id))), passes=isCustom()?[study.filter(id=>byId.get(id).g!==1),study.filter(id=>byId.get(id).g===1)]:[study];
+  let full=false; passes.forEach(list=>list.forEach(id=>{ const u=byId.get(id); if(full){ fit.set(id,{u,w:u.rem,below:true}); return; }
+    if(u.rem<=room){ room-=u.rem; acc+=u.rem; fit.set(id,{u,w:u.rem}); return; }
+    full=over=true; const left=Math.max(0,budget-fixed-acc); if(left>=3*wpm){ acc+=left; fit.set(id,{u,w:left,partial:true}); } else fit.set(id,{u,w:u.rem,below:true}); }));
+  const rows=ids.map(id=>fit.get(id)||{u:byId.get(id),w:byId.get(id).rem});
+  return {all,byId,ids,rows,over,fixed,budget,acc:acc+fixed}; }
 const label=u=>u.d!=null?(u.cur?(u.d===WD?'':'מיום '+WEEKDAYS[u.d]):'יום '+WEEKDAYS[u.d]+' '+hebOf(u.dt).label):!u.cur&&u.sec?'מחוברת '+hebOf(weekStart(u.wk)).label:u.sec?'מהחוברת':u.shm?'פרשת '+((shnayimRefs(0,u.dt||today)||{}).he||'')+(u.cur?'':' · השלמה'):u.korb?'למנחה':'';
 const subTxt=u=>[label(u), u.said?'✓ כבר נאמר היום':u.f>0?'המשך · '+Math.round(u.f*100)+'% נלמד':''].filter(Boolean).join(' · ');
 const tmTxt=w=>fmtMin(mm(w));
@@ -622,7 +676,7 @@ function readerFor(ids){
 }
 function personalPlanQuery(ids){return ids.some(id=>id.startsWith('tehp:'))?'&personal=separate':'';}
 // a whole prayer opens as its pieces (Korbanos once, if already in the plan)
-function expandIds(ids){ const out=[]; ids.forEach(x=>{ const m=/^tfl:(\w+):\d+(~.*)?$/.exec(x); if(m&&!PR()){ try{ tflPrepWhole(m[1]); tflOpenIds(m[1],ids.includes('korb')).forEach(id=>{ if(!out.includes(id)) out.push(id); }); return; }catch(e){} } out.push(x); }); return out; }
+function expandIds(ids){ const out=[]; ids.forEach(x=>{ const m=/^tfl:(\w+):\d+(~.*)?$/.exec(x); if(m&&!PR()){ try{ tflPrepWhole(m[1]); tflOpenIds(m[1],ids.includes('korb')).forEach(id=>{ if(!out.includes(id)&&!ids.some(y=>planBase(y)===id)) out.push(id); }); return; }catch(e){} } out.push(x); }); return out; }
 function openOne(u){ if(u.said) wkSet(u.id,0,true); const reader=readerFor([u.id]); location.href=reader+'?u='+expandIds([u.id+(u.chasEnd?'~e'+u.chasEnd(1).toFixed(4):'')]).join(',')+'&min='+Math.max(1,Math.ceil(mm(u.rem||u.w||600)))+'&free=1'; }
 function markDone(u){ if(u.korb){ setProgress('korbanot',isoDate(today),1); } else if(u.chasEnd)wkSet(u.id,u.chasEnd(1),true);else markLessonLearned(u.id); dirty(); renderView(); toast('סומן ✓ '+u.name); }
 function rowMenu(u,L){ const ids=L.rows.map(r=>r.u.id), i=ids.indexOf(u.id);
@@ -637,7 +691,7 @@ function rowMenu(u,L){ const ids=L.rows.map(r=>r.u.id), i=ids.indexOf(u.id);
 
 /* ---------- views ---------- */
 let VIEW='today';
-const TITLES={today:'מה עכשיו?',plan:'הלימוד האישי שלי',learn:'לימוד',makeup:'השלמות בלבד',pray:'תפילה',progress:'התקדמות',settings:'הגדרות'};
+const TITLES={today:'מה עכשיו?',plan:'המסלול האישי שלי',learn:'לימוד',makeup:'השלמות בלבד',pray:'תפילה',progress:'התקדמות',settings:'הגדרות'};
 function go(v){ if(location.hash!=='#'+v) location.hash=v; else showView(); }
 function showView(){ let v=(location.hash||'#today').slice(1).split('&')[0]; if(!TITLES[v]) v='today'; VIEW=v;
   document.querySelectorAll('.view').forEach(s=>{ s.hidden=s.id!=='v-'+v; });
@@ -739,51 +793,123 @@ const modeOf=()=>P.open?'open':P.free?'free':(P.until||P.pendU)?'until':'dur';
 const curKind=()=>{ const now=new Date(), t=now.getTime(); try{ const noon=noonMs(now), set=sunsetMs(now); return t<noon?'shacharit':t<set+20*6e4?'mincha':now.getHours()>=22||now.getHours()<4?'shema':'maariv'; }catch(e){ return 'shacharit'; } };
 let OPENG=new Set(lsGet('home-open-v1',[]));
 const keepOpen=(key,el)=>{ el.open=OPENG.has(key); el.addEventListener('toggle',()=>{ if(el.open) OPENG.add(key); else OPENG.delete(key); lsSet('home-open-v1',[...OPENG]); }); };
-/* Personal plan – selected lessons in their reading order */
+/* Personal route – prayers, study and make-ups as steps, in the order they will be read.
+   P.sel stays a flat list of unit ids; neighbouring days of one subject are shown as one step. */
+const isMakeupUnit=u=>u.g===1;
+const stepKey=u=>isPrayer(u)||u.sec||u.g===6?u.id:(isMakeupUnit(u)?'mk:':'day:')+makeupTrack(u);
+function routeSteps(L){ const out=[]; L.rows.forEach(r=>{ const k=stepKey(r.u), last=out[out.length-1]; if(last&&last.k===k) last.rows.push(r); else out.push({k,rows:[r]}); }); return out; }
+const daysTxt=n=>n===1?'יום אחד':n===2?'יומיים':n+' ימים';
+function stepName(st){ const us=st.rows.map(r=>r.u), u=us[0]; if(us.length===1&&!(isMakeupUnit(u)&&!u.shm)) return u.name.replace(/ \(השלמה\)$/,'');
+  return makeupTrackLabel(makeupTrack(u))+(isMakeupUnit(u)?' – השלמה':''); }
+function stepSub(st){ const us=st.rows.map(r=>r.u), u=us[0]; if(us.length===1) return subTxt(u);
+  if(u.shm) return us.length+' חלקים'; const a=label(us[0]), b=label(us[us.length-1]); return daysTxt(us.length)+(a&&b?' · '+a+' עד '+b.replace(/^מיום /,'יום '):''); }
 function renderPlan(){
-  const box=$('v-plan'), L=layout(), {rows,cut}=L;
-  box.innerHTML='<div class="v2-page plan-page"></div>';
-  const page=box.firstElementChild;
-  const quick=document.createElement('div');quick.className='plan-shortcuts';
-  quick.append(
-    studyButton('קרבנות בתחילת הלימוד',()=>queuePlanIds(['korb'],true)),
-    studyButton('בחירת השלמות',()=>go('makeup'))
-  );
-  const personal=personalPlanLesson();
-  if(personal&&personal.f<.999&&!L.ids.includes(personal.id)){
-    quick.appendChild(studyButton('הוסף פרקי תהילים אישיים',()=>queuePlanIds([personal.id])));
-  }
-  const edit=document.createElement('a');edit.href='tehillim.html#personal';
-  edit.textContent=personal?'עריכת פרקים אישיים':'הגדרת פרקי תהילים אישיים';
-  quick.appendChild(edit);page.appendChild(quick);
+  const box=$('v-plan'), L=layout(), m=modeOf(), limit=m==='dur'||m==='until';
+  box.innerHTML='<div class="v2-page plan-page"></div>'; const page=box.firstElementChild;
+  const need=L.rows.reduce((a,r)=>a+r.u.rem,0), avail=availMin();
+  // time first: how long there is, and whether the whole route fits
+  const tm=document.createElement('button'); tm.type='button'; tm.className='rt-time'; tm.id='rtTime';
+  const head=m==='until'?(P.until?'עד '+P.until+' · יש '+fmtMin(avail):'עד מתי?'):m==='dur'?'יש '+fmtMin(avail):m==='free'?'בלי הגבלת זמן':'לימוד חופשי';
+  let sub=''; if(L.rows.length){ const miss=mm(need)-avail;
+    if(!limit) sub='המסלול כולו: '+fmtMin(mm(need))+' · סיום בערך ב־'+clockIn(mm(need));
+    else if(m==='until'&&!P.until) sub='לחץ לבחירת שעת סיום';
+    else if(mm(L.fixed)>avail+.5){ sub='התפילות לבדן ארוכות מהזמן ב־'+fmtMin(mm(L.fixed)-avail); tm.classList.add('warn'); }
+    else if(L.over){ sub='המסלול '+fmtMin(mm(need))+' · חסרות '+fmtMin(miss)+(L.fixed?'. הזמן לתפילות נשמר, ומה שלא ייכנס מסומן':'. מה שלא ייכנס מסומן'); tm.classList.add('warn'); }
+    else sub='✓ הכול נכנס · סיום בערך ב־'+clockIn(mm(need)); }
+  tm.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><b>'+esc(head)+'</b><small>'+esc(sub)+'</small></span><em>שינוי</em>';
+  tm.onclick=()=>{ $('planTime').open=!$('planTime').open; }; page.appendChild(tm);
 
-  const sec=document.createElement('div');sec.className='plan-title';
-  sec.innerHTML='<h2>סדר הלימוד</h2><span class="acts"></span>';
-  const actions=sec.querySelector('.acts');
-  if(rows.length)actions.appendChild(studyButton('נקה רשימה',()=>{setSel([]);renderView();},'b ghost sm'));
-  if(isCustom())actions.appendChild(studyButton('שיעורי היום',()=>{resetSel();renderView();},'b ghost sm'));
+  const sec=document.createElement('div'); sec.className='plan-title'; sec.innerHTML='<h2>סדר המסלול</h2><span class="acts"></span>'; const acts=sec.querySelector('.acts');
+  if(L.rows.length) acts.appendChild(studyButton('מסלול חדש',()=>{ const old=isCustom()?P.sel.slice():null; if(old&&!confirm('לנקות את המסלול הנוכחי ולבנות חדש?')) return; setSel([]); renderView(); openPicker(); },'b ghost sm'));
+  if(isCustom()) acts.appendChild(studyButton('חזרה לשיעורי היום',()=>{ resetSel(); renderView(); },'b ghost sm'));
   page.appendChild(sec);
-  const list=document.createElement('div');list.className='plist plan-list';page.appendChild(list);
-  if(!rows.length)list.innerHTML='<p class="plan-empty">לחץ על + ליד קטע כדי להוסיף אותו לתוכנית.</p>';
-  const limit=!P.free&&!P.open;
-  rows.forEach((r,i)=>{
-    if(limit&&i===cut&&cut>0)list.appendChild(cutLine(L));
-    const u=r.u, row=document.createElement('div');row.className='prow'+(r.below&&limit?' below':'');row.dataset.id=u.id;
-    const details=r.partial?'חלק: '+tmTxt(r.w)+' מתוך '+tmTxt(u.rem):subTxt(u);
-    row.innerHTML='<button class="cb on" type="button" aria-label="הסר מהתוכנית">'+CHK+'</button><button class="nm" type="button"><b>'+esc(u.name)+'</b>'+(details?'<small>'+esc(details)+'</small>':'')+'</button><span class="tm">'+(u.est?'כ־':'')+tmTxt(r.partial?r.w:u.rem)+'</span><button class="mo" type="button" aria-label="שינוי סדר ואפשרויות">⋯</button><span class="hd" aria-label="גרירה לשינוי הסדר">'+GRIP+'</span>';
-    row.querySelector('.cb').onclick=()=>{removeFromPlan(u.id);renderView();};
-    row.querySelector('.nm').onclick=()=>openOne(u);
-    row.querySelector('.mo').onclick=()=>rowMenu(u,L);
-    dragHandle(row.querySelector('.hd'),row,list);
-    list.appendChild(row);
-  });
-  const catalog=document.createElement('div');catalog.className='plan-catalog';
-  renderAdd(catalog,L);page.appendChild(catalog);
+  const list=document.createElement('div'); list.className='plist rt-list'; page.appendChild(list);
+  if(!L.rows.length) list.innerHTML='<p class="rt-empty">המסלול ריק. לחץ על "הוספה למסלול" ובחר לפי הסדר שבו תרצה להתקדם.</p>';
+  let acc=0; const steps=routeSteps(L);
+  steps.forEach((st,i)=>{ const u=st.rows[0].u, inn=st.rows.filter(r=>!limit||!r.below), w=inn.reduce((a,r)=>a+(limit?r.w:r.u.rem),0), full=st.rows.reduce((a,r)=>a+r.u.rem,0);
+    acc+=w; const none=!inn.length, part=!none&&w<full-1; const row=document.createElement('div'); row.className='prow'+(isPrayer(u)?' pray':'')+(none?' below':''); row.dataset.id=st.rows.map(r=>r.u.id).join(' ');
+    const s=stepSub(st), est=st.rows.some(r=>r.u.est)?'כ־':'';
+    row.innerHTML='<span class="num">'+(i+1)+'</span><button class="nm" type="button"><b>'+esc(stepName(st))+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+(none?'<small class="no">לא ייכנס בזמן</small>':part?'<small class="no">ייכנס רק חלק: '+tmTxt(w)+' מתוך '+tmTxt(full)+'</small>':'')+'</button><span class="tm">'+est+tmTxt(none?full:w)+(none?'':'<br><small>עד '+clockIn(mm(acc))+'</small>')+'</span><button class="mo" type="button" aria-label="אפשרויות: '+esc(stepName(st))+'">⋯</button><span class="hd" aria-label="גרירה לשינוי הסדר">'+GRIP+'</span>';
+    row.querySelector('.nm').onclick=row.querySelector('.mo').onclick=()=>stepMenu(steps,i,L);
+    dragHandle(row.querySelector('.hd'),row,list); list.appendChild(row); });
+  const add=document.createElement('button'); add.type='button'; add.className='rt-add'; add.id='rtAdd'; add.textContent='＋ הוספה למסלול'; add.onclick=openPicker; page.appendChild(add);
+  renderRoutines(page,L);
+  const more=document.createElement('details'); more.className='plan-catalog'; more.innerHTML='<summary class="rt-chip" style="margin-top:1rem;list-style:none">רשימה מפורטת וביטול סימונים</summary>'; keepOpen('rt:all',more); renderAdd(more,L); page.appendChild(more);
   renderBottom(L);
 }
-function cutLine(L){ const d=document.createElement('div'); d.className='cut';
-  const m=modeOf(), t=m==='until'&&P.until?'עד '+P.until:fmtMin(availMin());
-  d.textContent=L.cut<0?'הכל נכנס ב־'+t:'כאן נגמר הזמן ('+t+')'+(L.rows[L.cut-1]&&L.rows[L.cut-1].partial?' – החלק האחרון בקיצור':''); return d; }
+function stepMenu(steps,i,L){ const st=steps[i], us=st.rows.map(r=>r.u), u=us[0], ids=us.map(x=>x.id), flat=a=>a.flatMap(s=>s.rows.map(r=>r.u.id));
+  const swap=(a,b)=>{ const x=steps.slice(); [x[a],x[b]]=[x[b],x[a]]; setSel(flat(x)); renderView(); };
+  sheet(stepName(st),[
+    ['▶ לפתוח עכשיו רק את זה',()=>us.length===1?openOne(u):launchStudy(us)],
+    i>0?['▲ להקדים בשלב',()=>swap(i-1,i)]:null,
+    i<steps.length-1?['▼ לאחר בשלב',()=>swap(i,i+1)]:null,
+    i>1?['⤒ להתחלה',()=>{ setSel(ids.concat(flat(steps.filter(x=>x!==st)))); renderView(); }]:null,
+    i<steps.length-2?['⤓ לסוף',()=>{ setSel(flat(steps.filter(x=>x!==st)).concat(ids)); renderView(); }]:null,
+    isMakeupUnit(u)?['☰ לבחור אילו ימים להשלים',()=>openPicker(makeupTrack(u))]:null,
+    [(isPrayer(u)?'✓ כבר אמרתי':'✓ כבר למדתי')+(us.length>1?' את הכול':'')+' – לסמן',()=>{ if(us.length>1&&!confirm('לסמן '+us.length+' קטעים כנלמדו?')) return; us.forEach(markDone); }],
+    us.length===1&&u.f>0&&!u.korb?['↺ להתחיל מההתחלה',()=>{ if(confirm('לאפס את ההתקדמות ב'+u.name+'?')){ resetLesson(u.id); dirty(); renderView(); } }]:null,
+    ['✕ להוריד מהמסלול',()=>{ setSel(curSel(units()).filter(x=>!ids.includes(x))); renderView(); }] ]); }
+
+/* the picker: tap in the order you want; tap again to remove */
+function toggleRoute(us,drop){ const all=units(), ids=us.map(u=>u.id); let cur=curSel(all).filter(id=>!(drop||[]).includes(id));
+  if(ids.every(id=>cur.includes(id))){ setSel(cur.filter(id=>!ids.includes(id))); return; }
+  const by=new Map(planUnits().concat(us).map(u=>[u.id,u])), k=stepKey(us[0]);
+  if(isMakeupUnit(us[0])){ // days of one subject stay together, oldest first; make-ups come before today's lesson
+    const same=cur.filter(id=>by.has(id)&&stepKey(by.get(id))===k), today0=cur.find(id=>by.has(id)&&stepKey(by.get(id))===k.replace(/^mk:/,'day:'));
+    const set=[...new Set(same.concat(ids))].map(id=>by.get(id)).sort(us[0].shm?(a,b)=>0:byDay).map(u=>u.id);
+    const anchor=same[0]||today0; let at=anchor?cur.indexOf(anchor):cur.length; cur=cur.filter(id=>!same.includes(id)); at=Math.min(at,cur.length); cur.splice(at,0,...set); }
+  else cur=cur.concat(ids.filter(id=>!cur.includes(id)));
+  setSel(cur); }
+function openPicker(focus){ closeSheet(); const sh=document.createElement('div'); sh.className='shade'; sh.id='shade'; sh.onclick=closeSheet;
+  const d=document.createElement('div'); d.className='sheet rt-pick'; d.id='sheet'; d.setAttribute('role','dialog'); d.setAttribute('aria-label','הוספה למסלול');
+  d.innerHTML='<div class="grab"></div><h3>מה להוסיף למסלול?</h3><div class="rt-hint">לחץ לפי הסדר שתרצה. לחיצה נוספת מסירה.</div><div class="rt-body"></div><div class="rt-foot"><button type="button"></button></div>';
+  document.body.append(sh,d); d.querySelector('.rt-foot button').onclick=closeSheet;
+  drawPicker(d,typeof focus==='string'?focus:null); }
+function drawPicker(d,focus){ const body=d.querySelector('.rt-body'), top=body.scrollTop, wasOpen=new Set([...body.querySelectorAll('details[open]')].map(x=>x.dataset.k)); if(focus) wasOpen.add('days:'+focus);
+  body.innerHTML=''; const L=layout(), steps=routeSteps(L), num=new Map(); steps.forEach((s,i)=>s.rows.forEach(r=>num.set(r.u.id,i+1)));
+  const all=planUnits(), state=studyTracking(), un=units();
+  const chip=(par,txt,us,drop)=>{ const b=document.createElement('button'); b.type='button'; b.className='rt-chip'; const left=us.filter(u=>u.f<1), on=left.length&&left.every(u=>num.has(u.id));
+    if(!left.length){ b.disabled=true; b.innerHTML=esc(txt)+'<small>✓ הושלם</small>'; par.appendChild(b); return b; }
+    if(on) b.classList.add('on'); b.setAttribute('aria-pressed',String(!!on));
+    b.innerHTML=(on?'✓ ':'')+esc(txt)+'<small>'+(on?'שלב '+num.get(left[0].id)+' · ':'')+(left.some(u=>u.est)?'כ־':'')+tmTxt(left.reduce((a,u)=>a+u.rem,0))+(left[0].said?' · כבר נאמר':'')+'</small>';
+    b.onclick=()=>{ toggleRoute(left,drop); renderView(); drawPicker(d); }; par.appendChild(b); return b; };
+  const sec=t=>{ const h=document.createElement('h4'); h.textContent=t; body.appendChild(h); }, chips=par=>{ const c=document.createElement('div'); c.className='rt-chips'; par.appendChild(c); return c; };
+  const det=(par,k,t)=>{ const x=document.createElement('details'); x.dataset.k=k; x.open=wasOpen.has(k); x.innerHTML='<summary>'+esc(t)+'</summary>'; par.appendChild(x); return x; };
+  // prayer
+  sec('תפילה'); const pc=chips(body), whole=k=>un.find(u=>u.id.startsWith('tfl:'+k+':')), piece=k=>un.find(u=>u.id.startsWith('tp:'+k+':')), korb=un.find(u=>u.korb)||Object.assign(KORB(),korbSaid()?{f:1}:{});
+  const addP=(t,u)=>{ if(u) chip(pc,t,[u]); };
+  addP('שחרית',whole('shacharit')); addP('תפילין דרבינו תם',piece('s_rt')); addP('קרבנות למנחה',korb); addP('מנחה',whole('mincha')); addP('ערבית',whole('maariv')); addP('קריאת שמע שעל המיטה',whole('shema'));
+  if(H.prayPick!==0){ const x=chips(det(body,'pieces','חלקים מתוך התפילה')); un.filter(u=>u.piece&&!/^tp:(s_rt|m_korb):/.test(u.id)).forEach(u=>chip(x,u.name,[u])); }
+  // daily subjects: today / make-ups / chosen days
+  sec('לימוד'); const G=new Map();
+  un.filter(u=>!isPrayer(u)&&!u.sec&&u.g<=2&&(u.g!==1||inStudyTracking(u,state)||num.has(u.id))).concat(all.filter(u=>u.g===1&&num.has(u.id)&&!un.some(y=>y.id===u.id))).forEach(u=>{ const k=makeupTrack(u); if(!G.has(k)) G.set(k,{now:[],mk:[]}); G.get(k)[isMakeupUnit(u)?'mk':'now'].push(u); });
+  const order=['teh','chu','tan','rambam3','rambam1','sm','shm'], pos=k=>{ const i=order.indexOf(k); return i<0?99:i; };
+  const personal=personalPlanLesson();
+  [...G].sort((a,b)=>pos(a[0])-pos(b[0])).forEach(([k,g])=>{ const row=document.createElement('div'); row.className='rt-sub'; row.innerHTML='<b>'+esc(makeupTrackLabel(k))+'</b>'; body.appendChild(row); const c=chips(row);
+    const mk=g.mk.filter(u=>u.f<1); if(!mk.some(u=>u.shm)) mk.sort(byDay);
+    if(k==='teh'){ chip(c,personal?'היומי + אישי':'היומי',g.now,personal?[personal.id]:[]); if(personal) chip(c,'רק אישי',[personal],g.now.map(u=>u.id));
+      const a=document.createElement('a'); a.className='rt-chip'; a.href='tehillim.html#personal'; a.textContent=personal?'עריכת הפרקים האישיים':'הגדרת פרקים אישיים'; c.appendChild(a); }
+    else if(g.now.length) chip(c,k==='shm'?'פרשת השבוע':g.now.some(u=>u.g===2&&u.d!==WD&&u.d!=null)?'השבוע ('+g.now.filter(u=>u.f<1).length+')':'היומי',g.now);
+    if(mk.length){ chip(c,'השלמות ('+mk.length+')',mk); if(mk.length>1){ const x=chips(det(row,'days:'+k,mk[0].shm?'בחירת חלקים להשלמה':'בחירת ימים להשלמה')); mk.forEach(u=>chip(x,u.shm?u.name.replace(/^שניים מקרא – /,''):label(u)||u.name,[u])); } }
+    if(focus===k) setTimeout(()=>row.scrollIntoView({block:'center'}),0); });
+  // anything else that can be studied today
+  const other=un.filter(u=>u.g===3&&!u.sec), book=un.filter(u=>u.sec&&u.cur);
+  if(other.length||book.length){ sec('לימוד נוסף'); if(other.length){ const c=chips(body); other.forEach(u=>chip(c,u.name,[u])); }
+    if(book.length){ const c=chips(det(body,'book','מתוך חוברת דבר מלכות')); book.forEach(u=>chip(c,u.name,[u])); } }
+  body.scrollTop=top; const f=d.querySelector('.rt-foot button'); f.textContent=steps.length?'סיום · '+(steps.length===1?'שלב אחד':steps.length+' שלבים')+' · '+fmtMin(mm(L.rows.reduce((a,r)=>a+r.u.rem,0))):'סגירה'; }
+
+/* saved routes keep subjects, not dates: every day they are filled with that day's lessons and open make-ups */
+const ROUTES_KEY='plan-routines-v1';
+const routeToken=u=>u.korb?'korb':u.g===5?planBase(u.id).split(':').slice(0,2).join(':'):u.g===6?'tehp':u.sec?null:stepKey(u);
+function renderRoutines(page,L){ const R=lsGet(ROUTES_KEY,[]); if(!R.length&&!L.rows.length) return;
+  const h=document.createElement('div'); h.className='plan-title'; h.innerHTML='<h2>מסלולים שמורים</h2>'; page.appendChild(h); const c=document.createElement('div'); c.className='rt-saved'; page.appendChild(c);
+  R.forEach((r,i)=>{ const b=studyButton(r.name,()=>sheet(r.name,[['▶ להשתמש היום',()=>loadRoutine(r)],['✕ למחוק את המסלול השמור',()=>{ if(confirm('למחוק את "'+r.name+'"?')){ R.splice(i,1); lsSet(ROUTES_KEY,R); renderView(); } }]]),'rt-chip'); c.appendChild(b); });
+  if(L.rows.length) c.appendChild(studyButton('＋ שמירת המסלול הזה',()=>{ const name=(prompt('שם למסלול (למשל: בוקר עד מנחה)')||'').trim(); if(!name) return;
+    const steps=[...new Set(L.rows.map(r=>routeToken(r.u)).filter(Boolean))], next=R.filter(r=>r.name!==name); next.push({name,steps,mode:modeOf(),until:P.until||null,min:P.min}); lsSet(ROUTES_KEY,next); renderView(); toast('המסלול נשמר ✓'); },'rt-chip')); }
+function loadRoutine(r){ const all=units().slice(), p=personalPlanLesson(), state=studyTracking(); if(p) all.push(p); if(!all.some(u=>u.korb)&&!korbSaid()) all.push(KORB());
+  const ids=r.steps.flatMap(t=>{ const us=all.filter(u=>u.f<1&&!u.said&&routeToken(u)===t&&(u.g!==1||inStudyTracking(u,state))); return (us.some(u=>u.shm)?us:us.sort(byDay)).map(u=>u.id); });
+  setSel(ids); GOTMP=null; const late=r.until&&untilMs(r.until)<=Date.now(); P.open=r.mode==='open'; P.free=r.mode==='free'; P.until=r.mode==='until'&&!late?r.until:null; P.pendU=r.mode==='until'&&!!late; P.min=r.min||P.min; savePlan(); renderView();
+  toast(!ids.length?'הכול במסלול הזה כבר הושלם':late&&r.mode==='until'?'המסלול מוכן. השעה '+r.until+' עברה, בחר שעה חדשה':'המסלול מוכן ✓'); }
 // drag a row by its handle to change the order
 function dragHandle(h,row,list){ h.addEventListener('pointerdown',e=>{ e.preventDefault(); h.setPointerCapture(e.pointerId); const rows=[...list.querySelectorAll('.prow')], i0=rows.indexOf(row);
     const y0=e.clientY, mids=rows.map(r=>{ const b=r.getBoundingClientRect(); return b.top+b.height/2; }), hgt=row.getBoundingClientRect().height+6; let to=i0;
@@ -792,11 +918,11 @@ function dragHandle(h,row,list){ h.addEventListener('pointerdown',e=>{ e.prevent
       rows.forEach((r,j)=>{ if(r===row) return; let s=0; if(i0<to&&j>i0&&j<=to) s=-hgt; if(i0>to&&j>=to&&j<i0) s=hgt; r.style.transform=s?'translateY('+s+'px)':''; r.style.transition='transform .12s'; }); };
     const up=()=>{ h.removeEventListener('pointermove',mv); h.removeEventListener('pointerup',up); h.removeEventListener('pointercancel',up);
       rows.forEach(r=>{ r.style.transform=''; r.style.transition=''; }); row.classList.remove('drag');
-      if(to!==i0){ const ids=rows.map(r=>r.dataset.id); const [x]=ids.splice(i0,1); ids.splice(to,0,x); setSel(ids); renderView(); } };
+      if(to!==i0){ const ids=rows.map(r=>r.dataset.id); const [x]=ids.splice(i0,1); ids.splice(to,0,x); setSel(ids.flatMap(x=>x.split(' '))); renderView(); } };
     h.addEventListener('pointermove',mv); h.addEventListener('pointerup',up); h.addEventListener('pointercancel',up); }); }
 // everything not in the plan, by kind – tick to add
 function renderAdd(box,L){ const inP=new Set(L.rows.map(r=>r.u.id)); const open=L.all.filter(u=>u.f<1&&!inP.has(u.id)&&(u.g!==1||inStudyTracking(u)));
-  const sec=document.createElement('div'); sec.className='plan-title'; sec.innerHTML='<h2>הוספת קטעים</h2>'; box.appendChild(sec);
+  const sec=document.createElement('div'); sec.className='plan-title'; sec.innerHTML='<h2>כל הקטעים</h2>'; box.appendChild(sec);
   const arow=(par,u,extra)=>{ const r=document.createElement('div'); r.className='arow';
     r.innerHTML='<button class="cb" type="button" aria-label="הוסף לתוכנית: '+esc(u.name)+'">+</button><button class="nm" type="button">'+esc(u.name)+(extra||subTxt(u)?'<small>'+esc(extra||subTxt(u))+'</small>':'')+'</button><span class="tm">'+(u.est?'כ־':'')+tmTxt(u.rem)+'</span>';
     r.querySelector('.cb').onclick=()=>{ addToPlan([u.id]); renderView(); toast('נוסף לתוכנית: '+u.name); };
@@ -849,12 +975,13 @@ function renderBottom(L){ const m=modeOf();
   else if(m==='open') t='בלי שעון – מתחילים, ועוברים מקטע לקטע כמה שיוצא. בסוף תראה כמה הספקת.';
   else if(m==='free') t='הכל ייקח <b>'+fmtMin(mm(all))+'</b> · תסיים בערך ב־<b>'+clockIn(mm(all))+'</b>';
   else if(m==='until'&&!P.until) t='בחר עד איזו שעה';
-  else t='נכנס: <b>'+fmtMin(mm(tot))+'</b> מתוך '+fmtMin(availMin())+' · תסיים בערך ב־<b>'+clockIn(mm(tot))+'</b>'+(L.rows.length>sel.length?' · עוד '+(L.rows.length-sel.length)+' מתחת לקו':'');
+  else t='נכנס: <b>'+fmtMin(mm(tot))+'</b> מתוך '+fmtMin(availMin())+' · תסיים בערך ב־<b>'+clockIn(mm(tot))+'</b>'+(L.rows.length>sel.length?' · עוד '+(L.rows.length-sel.length)+' לא ייכנסו':'');
   if(L.rows.some(r=>r.u.est)&&m!=='open'&&!(m==='until'&&!P.until)) t+=' <span style="opacity:.8">(הערכה)</span>';
   $('sumL').innerHTML=t;
-  const g=$('go'), n=m==='open'||m==='free'?L.rows.length:sel.length; g.disabled=!n||(m==='until'&&!P.until);
+  $('ptLbl').textContent=m==='open'?'חופשי':m==='free'?'בלי הגבלה':m==='until'?(P.until?'עד '+P.until:'עד מתי?'):fmtMin(P.min);
+  const g=$('go'), n=routeSteps({rows:m==='open'||m==='free'?L.rows:sel}).length; g.disabled=!n||(m==='until'&&!P.until);
   const label=PR()?'התחל עם מדידת זמן':'התחל ללמוד';
-  g.innerHTML=n&&g.disabled?'יש לבחור שעת סיום':n?label+' <small>· '+(n===1?'קטע אחד':n+' קטעים')+'</small>':'בחר קטעים כדי להתחיל';
+  g.innerHTML=n&&g.disabled?'יש לבחור שעת סיום':n?label+' <small>· '+(n===1?'שלב אחד':n+' שלבים')+'</small>':'בחר קטעים כדי להתחיל';
   g.onclick=()=>start(L); }
 function setMode(v){ GOTMP=null; P.open=v==='open'; P.free=v==='free'; if(v!=='until'){ P.until=null; P.pendU=false; } else if(!P.until) P.pendU=true; savePlan(); renderView(); }
 // any clock time: the phone's own clock picker (the input stays on the page, so a refresh can't close it); lists as a fallback
@@ -1454,7 +1581,7 @@ function renderToday(){
   const byDate=document.createElement('a');byDate.className='b sm';byDate.href=makeupDateLink(shiftStudyDate(isoDate(today),-1));byDate.textContent='לימוד לפי תאריך';
   $('v2TodayList').parentNode.insertBefore(byDate,$('v2TodayList'));
   renderRambamLink($('v2TodayList'));
-  const hubs=[['today','הלימוד האישי שלי','בחירת קטעים וסדר','green',()=>go('plan')],['makeup','השלמות',mk.length?mk.length+' קטעים':'אין חוב פעיל','gold',()=>go('makeup')],['pray','תפילות','סדרי היום','blue',()=>go('pray')],['learn','לימוד נוסף','ספרייה ותכנים','purple',()=>go('learn')]];
+  const hubs=[['today','המסלול האישי שלי','תפילה, לימוד והשלמות ברצף','green',()=>go('plan')],['makeup','השלמות',mk.length?mk.length+' קטעים':'אין חוב פעיל','gold',()=>go('makeup')],['pray','תפילות','סדרי היום','blue',()=>go('pray')],['learn','לימוד נוסף','ספרייה ותכנים','purple',()=>go('learn')]];
   hubs.forEach(h=>{const a=document.createElement('button');a.type='button';a.className='v2-hub';a.style.border=0;a.innerHTML=v2Icon(h[0],h[3])+'<span><b>'+h[1]+'</b><small>'+h[2]+'</small></span>';a.onclick=h[4];$('v2Hubs').appendChild(a);});
   if(!groups.length)$('v2TodayList').innerHTML='<div class="empty">אפשר לבחור שיעורים קבועים דרך ההגדרות.</div>';
   groups.forEach(g=>{const row=document.createElement('div');row.className='v2-subject'+(g.pct>=.999?' done':'');row.innerHTML=v2Icon(g.key,v2Tone(g.key))+'<div class="v2-subject-main"><b>'+esc(g.name)+'</b><small>'+(g.pct>=.999?'הושלם היום':g.items.length+' חלקים · כ־'+fmtMin(g.minutes)+' נותרו')+'</small><div class="v2-mini-bar"><i style="width:'+Math.round(g.pct*100)+'%"></i></div></div><button type="button" aria-label="לפתוח">‹</button>';row.querySelector('button').onclick=()=>openLessons(g.items).length?launchStudy(g.items):openOne(g.items[0]);$('v2TodayList').appendChild(row);});
@@ -1658,7 +1785,7 @@ showView();
 void refreshRambamHome();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refreshRambamHome();});
 setInterval(()=>{if(document.visibilityState==='visible'&&VIEW==='today')void refreshRambamHome();},15000);
-setInterval(()=>{ if(document.visibilityState==='visible'&&VIEW==='today'&&(P.until||P.free)){ dirty(); renderView(); } },30000);
+setInterval(()=>{ if(document.visibilityState==='visible'&&((VIEW==='today'&&(P.until||P.free))||(VIEW==='plan'&&!$('sheet')&&!$('planTime').open&&!document.querySelector('.prow.drag')))){ dirty(); renderView(); } },30000);
 import('./dm.js?v=1e37d471').then(async DM=>{ const m=await DM.loadStored(); if(!m){ DMSTATE='פתח את חוברת השבוע'; dirty(); renderView(); return; }
   const dd=m.wk===CURWK?today.getDay():-1; DMI=DM.todayInfo(m.index, hebOf(today).label, dd); if(!DMI) DMSTATE='החוברת השמורה אינה של השבוע'; DMX={DM,index:m.index,day:dd,byWk:{}}; try{ (await DM.loadAll()).forEach(b=>{ DMX.byWk[b.wk]=b.index; }); }catch(e){}
   dirty(); cleanArchive(units()); renderView(); }).catch(()=>{}).finally(()=>{ if(GO){ renderBottom(layout()); const b=$('go'); if(!b.disabled) b.click(); } });
