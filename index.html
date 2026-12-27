@@ -210,7 +210,7 @@ details.sub>summary small{font-weight:400;color:var(--mut)}
 .rt-seg{display:flex;gap:.4rem;margin:.1rem 0 .7rem}
 .rt-seg button{flex:1;min-height:3.4rem;border:1px solid var(--ln2);border-radius:.8rem;background:var(--sf);color:var(--ink);padding:.4rem .5rem;text-align:center}
 .rt-seg b{display:block;font-size:.98rem}.rt-seg small{display:block;font-size:.76rem;line-height:1.3;color:var(--mut)}
-.rt-seg button.on{border:2px solid var(--plan-link);background:var(--gold2)}
+.rt-seg button.on{border:2px solid var(--plan-link,#2f78d0);background:var(--gold2)}
 .rt-chips{display:flex;flex-wrap:wrap;gap:.4rem}
 .rt-sub{border-top:1px solid var(--ln);padding:.6rem 0}
 .rt-sub>b{display:block;margin-bottom:.4rem;font-size:1rem}
@@ -442,7 +442,7 @@ nav.tabs a.on{color:#2f78d0;background:#e8eff9}
   <a href="#pray" data-v="pray"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 18.5h18M6 18.5a6 6 0 0 1 12 0M12 4v3M4.9 8.9l2 2M19.1 8.9l-2 2"/></svg>תפילה</a>
   <a href="#progress" data-v="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/></svg>התקדמות</a>
 </nav>
-<script src="common.js?v=plan3"></script>
+<script src="common.js?v=plan4"></script>
 <script src="rambam-sync.js?v=1"></script>
 <script>
 RambamSync.followPairLink();
@@ -558,7 +558,8 @@ function pastWeeks(){ const lim=isoDate(new Date(Date.now()-56*864e5)); const se
 function shmOpen(wk){ for(let i=0;i<8;i++){ if(i===7&&!haftFor(dateIn(wk,6))) continue; if(unitFrac('shm:'+i+'@'+wk)<1) return true; } return false; }
 // words in each part of the prayer until it was opened once and counted
 const TPW={s_arise:16,s_brachot:543,s_tzitzit:76,s_tefillin:34,s_korb:2354,s_hodu:554,s_pzd:1356,s_shemaB:393,s_shema:51,s_vehaya:106,s_vayomer:64,s_emet:266,s_amida:736,s_tach:469,s_ashrei:587,s_shir:394,s_kaveh:399,s_aleinu:275,s_rt:421,s_zchirot:100,m_korb:574,m_ashrei:206,m_amida:740,m_tach:502,m_aleinu:275};
-const tpW=k=>wcGet('tp:'+k)||TPW[k]||300;
+const TPM={s_pzd:67,s_amida:135,s_tach:57,s_ashrei:111,s_kaveh:114,s_aleinu:80,s_torah:300,s_musaf:289,m_ashrei:57,m_amida:96,m_tach:90,m_aleinu:80};   // added with a minyan
+const tpW=k=>wcGet(wcMin('tp:'+k))||(TPW[k]||300)+(isMinyan()?TPM[k]||0:0);
 function weekUnits(wk,cur,history=false){ const out=[], sfx=cur?'':'@'+wk, ix=cur?(DMX&&DMX.day>=0?DMX.index:null):(DMX&&DMX.byWk&&DMX.byWk[wk])||null;
   const ok=!!ix, dmW=(s,d)=>DMX.DM.slices(ix,s,d).reduce((a,b)=>a+b.words,0), last=cur?WD:6;
   for(let d=0;d<=last;d++){ const g=cur&&d===WD?0:1, dt=cur?dateOf(d):dateIn(wk,d), iso=isoDate(dt), base={g,d,wk,cur,dt};
@@ -581,11 +582,11 @@ function weekUnits(wk,cur,history=false){ const out=[], sfx=cur?'':'@'+wk, ix=cu
     if(cur){ const cd=chasDay(); if(H.chasMode!=='free'&&!cd.done) out.push({id:'chas',g:0,wk,cur,dt:today,name:P.bookHe+' – חלק היום',w:W*(cd.target-cd.f),est:!wcGet('chas:'+wk),chasEnd:x=>cd.f+(cd.target-cd.f)*x});
       else if(cd.f<1) out.push({id:'chas',g:H.chasMode==='free'?2:3,wk,cur,dt:today,name:P.bookHe+(H.chasMode==='free'?'':' – המשך השבוע'),w:W,est:!wcGet('chas:'+wk)}); }
     else if(history||((wk>=chasSince()||(lsGet('chas-missed-weeks-v1',[])||[]).includes(wk))&&unitFrac('chas@'+wk)<1)) out.push({id:'chas@'+wk,g:1,wk,cur,name:P.bookHe+' – פרשת '+P.he+' (השלמה)',w:W,est:!wcGet('chas:'+wk)}); }
-  if(cur){ try{ for(const k of ['shacharit','mincha','maariv','shema']){ const id='tfl:'+k+':'+tflDate(k).getDay(), late=k==='shacharit'&&tflCtx(k).lateShacharit; out.push({id,g:5,tp:TFLNAME[k],wk,cur,dt:today,name:TFLNAME[k]+' – '+(late?'נוסח אחרי חצות':(k==='shacharit'?'מלאה':'כולה')),w:wcGet('tfl:'+k)||(k==='shacharit'?4500:k==='mincha'?1500:k==='maariv'?1200:900),est:!wcGet('tfl:'+k)}); }
+  if(cur){ try{ for(const k of ['shacharit','mincha','maariv','shema']){ const id='tfl:'+k+':'+tflDate(k).getDay(), late=k==='shacharit'&&tflCtx(k).lateShacharit; out.push({id,g:5,tp:TFLNAME[k],wk,cur,dt:today,name:TFLNAME[k]+' – '+(late?'נוסח אחרי חצות':(k==='shacharit'?'מלאה':'כולה')),w:wcGet(wcMin('tfl:'+k))||(k==='shacharit'?4500:k==='mincha'?1500:k==='maariv'?1200:900),est:!wcGet(wcMin('tfl:'+k))}); }
       // a whole prayer = its parts that apply now (after midday: by the wording you chose), less what was already said
       ['shacharit','mincha'].forEach(k=>{ const u=out.find(x=>x.id==='tfl:'+k+':'+tflDate(k).getDay()), ps=tpToday().filter(p=>tpKind(p[0])===k), wd=tflDate(k).getDay(); if(!u||!ps.length) return;
         u.w=ps.reduce((a,p)=>a+tpW(p[0]),0); u.left=ps.reduce((a,p)=>a+tpW(p[0])*(1-tpFrac('tp:'+p[0]+':'+wd)),0); });
-      tpToday().forEach(p=>{ const k=tpKind(p[0]); out.push({id:'tp:'+p[0]+':'+tflDate(k).getDay(),g:5,tp:TFLNAME[k],piece:1,wk,cur,dt:today,name:tpName(p),w:tpW(p[0]),est:!wcGet('tp:'+p[0])}); }); }catch(e){} }
+      tpToday().forEach(p=>{ const k=tpKind(p[0]); out.push({id:'tp:'+p[0]+':'+tflDate(k).getDay(),g:5,tp:TFLNAME[k],piece:1,wk,cur,dt:today,name:tpName(p),w:tpW(p[0]),est:!wcGet(wcMin('tp:'+p[0]))}); }); }catch(e){} }
   const gaps=lsGet(STUDY_GAPS_KEY,{});
   out.forEach(u=>{ u.f=u.chasEnd?0:u.g===5?tpFrac(u.id):unitFrac(u.id,gaps); if(u.piece&&u.f>=1){ u.said=1; u.f=0; } u.rem=Math.max(1,u.left!=null?u.left:u.w*(1-u.f));
     // printed booklet: estimate by measured time per line / verse / halacha
@@ -811,7 +812,7 @@ function routeSteps(L){ const out=[]; L.rows.forEach(r=>{ const k=stepKey(r.u), 
 const daysTxt=n=>n===1?'יום אחד':n===2?'יומיים':n+' ימים';
 function stepName(st){ const us=st.rows.map(r=>r.u), u=us[0]; if(us.length===1&&!(isMakeupUnit(u)&&!u.shm)) return u.name.replace(/ \(השלמה\)$/,'');
   return makeupTrackLabel(makeupTrack(u))+(isMakeupUnit(u)?' – השלמה':''); }
-function stepSub(st){ const us=st.rows.map(r=>r.u), u=us[0]; if(us.length===1) return subTxt(u);
+function stepSub(st){ const us=st.rows.map(r=>r.u), u=us[0]; if(us.length===1) return [/^tfl:(shacharit|mincha|maariv):/.test(u.id)?(isMinyan()?'במניין':'ביחידות'):'',subTxt(u)].filter(Boolean).join(' · ');
   if(u.shm) return us.length+' חלקים'; const a=label(us[0]), b=label(us[us.length-1]); return daysTxt(us.length)+(a&&b?' · '+a+' עד '+b.replace(/^מיום /,'יום '):''); }
 function renderPlan(){
   const box=$('v-plan'), L=layout(), m=modeOf(), limit=m==='dur'||m==='until';
@@ -871,6 +872,8 @@ function toggleRoute(us,drop){ const all=units(), ids=us.map(u=>u.id); let cur=c
     const anchor=same[0]||today0; let at=anchor?cur.indexOf(anchor):cur.length; cur=cur.filter(id=>!same.includes(id)); at=Math.min(at,cur.length); cur.splice(at,0,...set); }
   else cur=cur.concat(ids.filter(id=>!cur.includes(id)));
   setSel(cur); }
+// alone / with a minyan: Kaddish, Barchu, Kedusha, the Torah reading
+function minyanSeg(par,after){ const sg=document.createElement('div'); sg.className='rt-seg'; [[false,'ביחידות','בלי קדיש, ברכו וקדושה'],[true,'במניין','עם קדיש, ברכו, קדושה וקריאת התורה']].forEach(([v,t,x])=>{ const b=document.createElement('button'); b.type='button'; const on=isMinyan()===v; b.className=on?'on':''; b.setAttribute('aria-pressed',String(on)); b.innerHTML='<b>'+t+'</b><small>'+x+'</small>'; b.onclick=()=>{ setMinyanPref(v); dirty(); renderView(); after&&after(); }; sg.appendChild(b); }); par.appendChild(sg); }
 function setShacharitMode(m){ tflSetShacharitMode(m); dirty(); renderView(); }
 function openPicker(focus){ closeSheet(); const sh=document.createElement('div'); sh.className='shade'; sh.id='shade'; sh.onclick=closeSheet;
   const d=document.createElement('div'); d.className='sheet rt-pick'; d.id='sheet'; d.setAttribute('role','dialog'); d.setAttribute('aria-label','הוספה למסלול');
@@ -888,7 +891,7 @@ function drawPicker(d,focus){ const body=d.querySelector('.rt-body'), top=body.s
   const sec=t=>{ const h=document.createElement('h4'); h.textContent=t; body.appendChild(h); }, chips=par=>{ const c=document.createElement('div'); c.className='rt-chips'; par.appendChild(c); return c; };
   const det=(par,k,t)=>{ const x=document.createElement('details'); x.dataset.k=k; x.open=wasOpen.has(k); x.innerHTML='<summary>'+esc(t)+'</summary>'; par.appendChild(x); return x; };
   // prayer
-  sec('תפילה');
+  sec('תפילה'); minyanSeg(body,()=>drawPicker(d));
   // after midday Shacharit has two wordings; the choice also decides which parts can be added one by one
   const late=tflCtx('shacharit'); if(late.afterChatzot){ const n=document.createElement('div'); n.className='rt-hint'; n.textContent='עכשיו אחרי חצות. איזו שחרית להוסיף?'; const sg=document.createElement('div'); sg.className='rt-seg';
     [['full','שחרית מלאה','כל התפילה, כולל ברוך שאמר ושמונה עשרה'],['late','נוסח אחרי חצות','בלי הברכות ובלי שמונה עשרה']].forEach(([m,t,x])=>{ const b=document.createElement('button'); b.type='button'; const on=(m==='late')===late.lateShacharit; b.className=on?'on':''; b.setAttribute('aria-pressed',String(on)); b.innerHTML='<b>'+t+'</b><small>'+x+'</small>'; b.onclick=()=>{ setShacharitMode(m); drawPicker(d); }; sg.appendChild(b); });
@@ -1095,6 +1098,7 @@ function renderPray(){ const box=$('v-pray'); box.innerHTML=''; const ck=curKind
   try{ const c=tflCtx(ck); const n=tflNotes(c); if(n.length) box.insertAdjacentHTML('beforeend','<div class="note" style="margin:.1rem .2rem .7rem">היום בתפילה: '+esc(n.join(' · '))+'</div>'); }catch(e){}
   { const pv=personalVerses(), d=document.createElement('div'); d.className='card'; d.innerHTML='<h2>פסוקים לפני „יהיו לרצון”</h2><div class="what">פסוקי הרבי'+(pv.length?' · '+pv.map(v=>esc(v.name)).join(' · '):' · טרם נבחר פסוק אישי')+'</div><div class="btns"><a class="b'+(pv.length?'':' main')+'" href="verse.html">'+(pv.length?'שינוי הפסוק האישי':'בחירת פסוק לפי השם')+' ‹</a></div>'; box.appendChild(d); }
   if(s){ const a=document.createElement('a'); a.className='card season'; a.href='hoshana.html'; a.innerHTML='<h2>סדר ליל הושענא רבה</h2><div class="what">חומש דברים, תהילים וזהר – עם ספירה לחצות ‹</div>'; box.appendChild(a); }
+  minyanSeg(box);
   let pieces=[]; try{ pieces=tpToday(); }catch(e){}
   ['shacharit','mincha','maariv','shema'].sort((a,b)=>(a===ck?-1:0)-(b===ck?-1:0)).forEach(k=>{ let wd=today.getDay(); try{ wd=tflDate(k).getDay(); }catch(e){}
     const id='tfl:'+k+':'+wd; let f=0; try{ const kd=tflKindDone(k); f=Math.max(kd.f,kd.pieces,wkFrac(id)); }catch(e){}

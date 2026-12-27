@@ -24,6 +24,17 @@ vm.runInContext(source + `
 `, context);
 const api = context.prayerTest;
 
+// alone (the default) there is no Torah reading; the order checks below are for a minyan
+assert.equal(api.tflCtx('shacharit', new Date(2026, 11, 28, 9)).minyan, false);
+assert.equal(api.tpToday(new Date(2026, 11, 28, 9)).some(p => p[0] === 's_torah'), false);
+memory.set('minyan-v1', 'true');
+assert.equal(api.tpToday(new Date(2026, 11, 28, 9)).some(p => p[0] === 's_torah'), true);
+{ // Kaddish and Barchu are recognised whatever the order of the vowel marks, also inside <b>
+  const c = api.tflCtx('shacharit', new Date(2026, 11, 28, 9));
+  const out = Array.from(api.tflFilter('Pesukei Dezimra', ['טקסט', '<b>יִתְגַּדַּֽל</b> וְיִתְקַדַּשׁ שְׁמֵהּ רַבָּא', '<small>חזן</small> <b>בָּרְכוּ</b> אֶת־יְיָ הַמְבֹרָךְ:', '<small>קהל וחזן</small> בָּרוּךְ יְיָ הַמְבֹרָךְ לְעוֹלָם וָעֶד:'], c));
+  assert.deepEqual(out.map(s => !!api.tflPublicLabel('Pesukei Dezimra', s)), [false, true, true, true]);
+}
+
 const roshChodeshChanukah = new Date(2026, 11, 10, 9);
 const rc = api.tflCtx('shacharit', roshChodeshChanukah);
 assert.equal(rc.rc, true);

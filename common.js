@@ -443,6 +443,10 @@ const addDays=(d,k)=>{ const x=new Date(d); x.setHours(12,0,0,0); x.setDate(x.ge
 function hInfo(d){ const h=hebOf(d); return {d:h.day, m:HM[h.men], men:h.men, wd:new Date(d).getDay()}; }
 // the Hebrew day the prayer belongs to: Maariv / bedtime Shema after sunset belong to the next day
 function tflDate(kind,now){ now=now||new Date(); let d=new Date(now); if((kind==='maariv'||kind==='shema')&&now.getTime()>sunsetMs(now)-10*6e4) d=addDays(now,1); return addDays(d,0); }
+// praying with a minyan or alone – kept until you change it
+function isMinyan(){ return lsGet('minyan-v1',false)===true; }
+function setMinyanPref(v){ lsSet('minyan-v1',!!v); }
+const wcMin=k=>k+(isMinyan()?':m':'');
 const SHACHARIT_MODE_KEY='shacharit-after-chatzot-v1';
 function tflShacharitMode(now){ const d=tflDate('shacharit',now), x=lsGet(SHACHARIT_MODE_KEY,{}); return x.day===isoDate(d)&&x.mode==='full'?'full':'late'; }
 function tflSetShacharitMode(mode,now){ const d=tflDate('shacharit',now); lsSet(SHACHARIT_MODE_KEY,{day:isoDate(d),mode:mode==='full'?'full':'late'}); }
@@ -478,7 +482,7 @@ function tflCtx(kind,now){ now=now||new Date(); const dia=!!lsGet('home-v1',{}).
   const elulHR=m===12||(m===1&&n<=21);
   let omer=0; for(let k=0;k<50;k++){ const y=hInfo(addDays(d,-k)); if(y.m===7&&y.d===16){ omer=k+1; break; } } if(omer>49) omer=0;
   const afterChatzot=kind==='shacharit'&&now.getTime()>=noonMs(now), lateShacharit=afterChatzot&&tflShacharitMode(now)!=='full';
-  return {d,kind,dia,m,n,wd,rc,chan,fast,tishaBav:fast==='תשעה באב',purim,chm,ayt,winterGev,winterBar,noTach,monThu,torah,hallel,elulHR,omer,motzash:kind==='maariv'&&wd===0,afterChatzot,lateShacharit}; }
+  return {d,kind,dia,m,n,wd,rc,chan,fast,tishaBav:fast==='תשעה באב',purim,chm,ayt,winterGev,winterBar,noTach,monThu,torah,hallel,elulHR,omer,motzash:kind==='maariv'&&wd===0,afterChatzot,lateShacharit,minyan:isMinyan()}; }
 // what is different today – shown at the top of the prayer
 function tflNotes(c){ const L=[];
   if(c.lateShacharit) L.push('שחרית אחרי חצות ליחיד: בלי ברוך שאמר, ישתבח, ברכות קריאת שמע, שמונה עשרה, תחנון, קריאת התורה וקדישים');
@@ -490,7 +494,7 @@ function tflNotes(c){ const L=[];
   if(c.purim&&!c.lateShacharit) L.push('פורים: על הנסים'); if(c.fast) L.push('תענית '+c.fast+(c.kind==='mincha'?': עננו':''));
   if(c.kind!=='maariv'&&c.kind!=='shema'&&!c.lateShacharit) L.push(c.noTach?'אין אומרים תחנון':'אומרים תחנון'+(c.kind==='shacharit'&&c.monThu?' (והוא רחום – שני וחמישי)':''));
   if(c.kind==='shacharit'&&tflSelichotRef(c)) L.push('סליחות אחרי תחנון');
-  if(c.kind==='shacharit'&&c.torah&&!c.lateShacharit) L.push('קריאת התורה'); if(c.elulHR&&c.kind!=='maariv'&&c.kind!=='shema') L.push('לדוד ה׳ אורי');
+  if(c.kind==='shacharit'&&c.torah&&c.minyan&&!c.lateShacharit) L.push('קריאת התורה'); if(c.elulHR&&c.kind!=='maariv'&&c.kind!=='shema') L.push('לדוד ה׳ אורי');
   if(c.motzash) L.push('אתה חוננתנו'); if(c.omer&&c.kind==='maariv') L.push('ספירת העומר: יום '+gem(c.omer));
   return L; }
 // Each source contains both the piyutim for that fast and the common second half of Selichot.
@@ -623,7 +627,9 @@ function tflInline(s,c){ let t=tflThrice(String(s));
     t=t.replace(/<small>(בראש חדש:|בחוה״מ פסח:|בחוה״מ סוכות:)<\/small>\s*([^.<]*\.)/g,(_,k,a)=>k===which?'<span class="tfl-ch">'+a+'</span>':''); }
   return t; }
 // keep / drop each segment by its instruction
-const KAD_START=/^\s*יִתְגַּדַּֽ?ל/, KAD_PART=/^\s*(תִּתְקַבֵּל|יְהֵא שְׁלָמָא|עֹשֶֽ?ׂה|עַל יִשְׂרָאֵל|עַל־יִשְׂרָאֵל)/;
+// compared without vowels: the source orders the marks differently from one place to another
+const isKadStart=s=>/^יתגדל ויתקדש/.test(tflPlain(s)), isKadPart=s=>/^(תתקבל צלות|יהא שלמא|עשה שלום|על ישראל ועל רבנן)/.test(tflPlain(s));
+const isBarchu=s=>/^(חזן:? ברכו את יי|קהל וחזן:? ברוך יי המברך)/.test(tflPlain(s));
 const isKadNote=s=>{ const p=String(s).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim(); return /קדיש/.test(p)&&p.length<70&&!/[\u05B0-\u05BC]/.test(p); };
 const tflWordRe=m=>new RegExp(m.split('').map(ch=>ch===' '?'(?:<[^>]+>|[\\s\\u05BE])+':ch+'[\\u0591-\\u05C7]*(?:<[^>]+>)*').join(''));
 function tflFilter(sec,segs,c,pieceKey){ const out=[]; let mode=null, songStarted=!(sec==='Song of the Day'&&c.rc), latePzd=null;
@@ -631,11 +637,11 @@ function tflFilter(sec,segs,c,pieceKey){ const out=[]; let mode=null, songStarte
   const modeApplies=()=>sec!=='Song of the Day'||(mode&&mode.startsWith('day:')&&+mode.slice(4)===c.wd)||(mode==='rc'&&c.rc)||(mode==='elul'&&c.elulHR);
   const tz=s=>'<div class="tfl-tzibbur">'+tflInline(s,c)+'</div>';
   for(let i=0;i<segs.length;i++){ let s=segs[i]; const latePlain=tflPlain(s);
-    // This app is for an individual prayer: skip the Thirteen Attributes and
+    // Praying alone: skip the Thirteen Attributes and
     // their instruction wherever they occur in Selichot.
-    if(sec===SELICHOT_SEC&&/^ביחיד אין אומר זה/.test(latePlain)){ i+=2; continue; }
-    if(sec===SELICHOT_SEC&&(/^ויעבר יהוה על פניו/.test(latePlain)||/^יהוה יהוה אל רחום וחנון/.test(latePlain))) continue;
-    if(sec===SELICHOT_SEC&&(isKadNote(s)||KAD_START.test(String(s).replace(/<[^>]+>/g,'')))){ while(segs[i+1]&&KAD_PART.test(String(segs[i+1]).replace(/<[^>]+>/g,''))) i++; continue; }
+    if(sec===SELICHOT_SEC&&/^ביחיד אין אומר זה/.test(latePlain)){ if(!c.minyan) i+=2; continue; }
+    if(sec===SELICHOT_SEC&&!c.minyan&&(/^ויעבר יהוה על פניו/.test(latePlain)||/^יהוה יהוה אל רחום וחנון/.test(latePlain))) continue;
+    if(sec===SELICHOT_SEC&&!c.minyan&&(isKadNote(s)||isKadStart(s))){ while(segs[i+1]&&isKadPart(segs[i+1])) i++; continue; }
     // After chatzot, say Pesukei Dezimra without its opening and closing blessings.
     if(c.lateShacharit&&sec==='Pesukei Dezimra'){
       if(!latePzd&&/(?:^| )ברוך שאמר(?: |$)/.test(latePlain)) latePzd='baruch';
@@ -647,8 +653,9 @@ function tflFilter(sec,segs,c,pieceKey){ const out=[]; let mode=null, songStarte
     if(lateShema==='inside'){ const m=String(s).match(tflWordRe('ויציב')); if(m){ const before=String(s).slice(0,m.index); if(tflPlain(before)) out.push(before); lateShema='after'; continue; } }
     if(lateShema==='after') continue;
     // Kaddish (said with a minyan): the instruction line, and the Kaddish with its following paragraphs
+    if(isBarchu(s)){ if(!c.lateShacharit) out.push(tz(s)); continue; }
     if(isKadNote(s)){ if(!c.lateShacharit&&modeApplies()) out.push(tz(s)); continue; }
-    if(KAD_START.test(String(s).replace(/<[^>]+>/g,''))){ const kad=[s]; while(segs[i+1]&&KAD_PART.test(String(segs[i+1]).replace(/<[^>]+>/g,''))) kad.push(segs[++i]); if(!c.lateShacharit&&modeApplies()) kad.forEach(x=>out.push(tz(x))); continue; } const lead=smallLead(s), plain=String(s).replace(/<[^>]+>/g,'').trim(); const onlySmall=/^\s*<small>[\s\S]*<\/small>\s*$/.test(s)&&!/<\/small>[\s\S]*\S[\s\S]*<small>/.test(s);
+    if(isKadStart(s)){ const kad=[s]; while(segs[i+1]&&isKadPart(segs[i+1])) kad.push(segs[++i]); if(!c.lateShacharit&&modeApplies()) kad.forEach(x=>out.push(tz(x))); continue; } const lead=smallLead(s), plain=String(s).replace(/<[^>]+>/g,'').trim(); const onlySmall=/^\s*<small>[\s\S]*<\/small>\s*$/.test(s)&&!/<\/small>[\s\S]*\S[\s\S]*<small>/.test(s);
     // On Rosh Chodesh the Chabad order starts Song of the Day at “Hayom Yom…”,
     // without Tefillah LeDavid, Beit Yaakov, Yehi or Shir Hamaalot.
     if(!songStarted){ if(/^ב(ראשון|שני|שלישי|רביעי|חמישי|שישי) בשבת/.test(lead)){ songStarted=true; s=String(s).replace(/^\s*<small>[\s\S]*?<\/small>\s*/,''); } else continue; }
@@ -680,7 +687,7 @@ function tflFilter(sec,segs,c,pieceKey){ const out=[]; let mode=null, songStarte
     if(/^בתשעה באב וביום הכפורים אין אומרים ברכה זו/.test(lead)){ if(c.tishaBav) i++; continue; }
     if(/^במוצאי שבת/.test(lead)){ const r=tflInline(s,c); if(r.replace(/<[^>]+>/g,'').trim()) out.push(r); continue; }
     if(/^מנהג ספרד שבכל יום שאין בו תחנון/.test(lead)){ if(c.noTach&&segs[i+1]&&/לַמְנַצֵּחַ/.test(segs[i+1])) i++; continue; }
-    if(/^בשני ובחמישי ושאר ימים שמוציאין/.test(lead)){ if(!c.torah){ while(segs[i+1]&&/יְהַלְלוּ|הוֹדוֹ עַל/.test(segs[i+1])) i++; } else out.push(s); continue; }
+    if(/^בשני ובחמישי ושאר ימים שמוציאין/.test(lead)){ if(!c.torah||c.minyan===false){ while(segs[i+1]&&/^(יהללו את שם|קהל:? הודו על)/.test(tflPlain(segs[i+1]))) i++; } else out.push(s); continue; }
     if(/^אין אומרים אל ארך אפים/.test(lead)){ if(c.rc||c.chan||c.purim) i++; continue; }
     if(/^ברכת הגומל|^ברכת ברוך שפטרני/.test(plain)){ while(segs[i+1]&&!/^\s*<small>וכשמגביהין/.test(segs[i+1])) i++; continue; }
     if(/^יש לומר קודם הזווג/.test(lead)) continue;
@@ -744,13 +751,14 @@ async function partPrayer(kind,now){ const c=tflCtx(kind,now), secs=tflSections(
   secs.forEach((s,i)=>{ const j=data[i]; const short=s===SELICHOT_SEC?SELICHOT_SEC:s.split(', ').pop(); const he=tflSectionName(short);
     if(j.err){ blocks.push({cls:'msg',html:'לא הצלחתי לטעון את '+he,w:1,mark:he}); return; }
     let segs=short===SELICHOT_SEC?tflSelichotSegments(j,c,fastAvinu):flat(j.he).filter(x=>x!=null&&String(x).trim()); if(short==='Torah Reading') segs=tflInsertTorah(segs,tflTorahSegments(torahData));
-    const keep=tflAddNameVerses(short,tflFilter(short,segs,c)); if(!keep.length) return;
-    const secPublic=short==='Torah Reading'?'קריאת התורה (במנין)':''; blocks.push({cls:'head',html:'<h3>'+he+'</h3>',w:1,mark:he,public:secPublic});
-    keep.forEach(x=>{ const sub=tflSubhead(short,x,c), pub=tflPublicLabel(short,x)||secPublic; if(sub) blocks.push({cls:'head',html:'<h3>'+sub+'</h3>',w:1,mark:sub,public:pub});
+    if(short==='Torah Reading'&&!c.minyan) return;
+    const keep=tflAddNameVerses(short,tflFilter(short,segs,c)).filter(x=>c.minyan||!tflPublicLabel(short,x)); if(!keep.length) return;
+    const secPublic=''; blocks.push({cls:'head',html:'<h3>'+he+'</h3>',w:1,mark:he,public:secPublic});
+    keep.forEach(x=>{ const sub=tflSubhead(short,x,c), pub=''; if(sub) blocks.push({cls:'head',html:'<h3>'+sub+'</h3>',w:1,mark:sub,public:pub});
       const h=clean(x); const note=/^\s*<small>[\s\S]*<\/small>\s*$/.test(h)&&h.replace(/<small>[\s\S]*?<\/small>/g,'').trim()===''&&!/[\u05B0-\u05BC]/.test(h); blocks.push({cls:note?'tfl-note':'par',html:'<p>'+h+'</p>',w:pub?1:note?1:wordsOf(h),mark:sub||he,public:pub}); });
     if(kind==='maariv'&&short==='Maariv'&&c.omer){ const n=c.omer; blocks.push({cls:'head',html:'<h3>ספירת העומר</h3>',w:1,mark:'ספירת העומר'});
       blocks.push({cls:'par',html:'<p>בָּרוּךְ אַתָּה יְיָ אֱלֹהֵינוּ מֶלֶךְ הָעוֹלָם, אֲשֶׁר קִדְּשָׁנוּ בְּמִצְוֹתָיו וְצִוָּנוּ עַל סְפִירַת הָעֹמֶר:</p><p><b>'+omerWords(n)+':</b></p><p>הָרַחֲמָן הוּא יַחֲזִיר לָנוּ עֲבוֹדַת בֵּית הַמִּקְדָּשׁ לִמְקוֹמָהּ בִּמְהֵרָה בְיָמֵינוּ אָמֵן סֶלָה:</p><p><small>'+SEFIROT[(n-1)%7]+' שב'+SEFIROT[Math.floor((n-1)/7)]+'</small></p>',w:40,mark:'ספירת העומר'}); } });
-  const W=blocks.reduce((a,b)=>a+b.w,0); wcSet('tfl:'+kind,W);
+  const W=blocks.reduce((a,b)=>a+b.w,0); wcSet(wcMin('tfl:'+kind),W);
   return {title:TFLNAME[kind]+' · '+hebOf(c.d).label, blocks}; }
 
 /* ---- prayer pieces: each part of the prayer on its own, to build your own order (with study) ---- */
@@ -762,7 +770,7 @@ const TPIECES=[
   ['s_shemaB','ברכות קריאת שמע','Shacharit, Blessings of the Shema',null,'שמע ישראל',c=>!c.lateShacharit],['s_shema','שמע','Shacharit, Blessings of the Shema','שמע ישראל','והיה אם שמע'],
   ['s_vehaya','והיה אם שמוע','Shacharit, Blessings of the Shema','והיה אם שמע','ויאמר יי'],['s_vayomer','ויאמר','Shacharit, Blessings of the Shema','ויאמר יי','ויציב'],
   ['s_emet','ויציב ונכון','Shacharit, Blessings of the Shema','ויציב',null,c=>!c.lateShacharit],['s_amida','שמונה עשרה – שחרית','Shacharit, The Amidah',null,null,c=>!c.lateShacharit],
-  ['s_tach','תחנון – שחרית','Shacharit, Tachnun',null,null,c=>!c.noTach&&!c.lateShacharit],['s_selichot','סליחות לתענית ציבור',SELICHOT_SEC,null,null,c=>!!tflSelichotRef(c)],['s_hallel','הלל','Hallel',null,null,c=>!!c.hallel],['s_torah','קריאת התורה (במנין)','Shacharit, Torah Reading',null,null,c=>c.torah&&!c.lateShacharit],
+  ['s_tach','תחנון – שחרית','Shacharit, Tachnun',null,null,c=>!c.noTach&&!c.lateShacharit],['s_selichot','סליחות לתענית ציבור',SELICHOT_SEC,null,null,c=>!!tflSelichotRef(c)],['s_hallel','הלל','Hallel',null,null,c=>!!c.hallel],['s_torah','קריאת התורה (במנין)','Shacharit, Torah Reading',null,null,c=>c.torah&&c.minyan&&!c.lateShacharit],
   ['s_ashrei','אשרי','Shacharit, Ashrei Uva LeZion',null,null,null,'ashrei'],['s_uva','ובא לציון','Shacharit, Ashrei Uva LeZion',null,null,c=>c.rc,'uva'],['s_musaf','מוסף לראש חודש','Rosh Chodesh',null,null,c=>c.rc],
   ['s_shir','שיר של יום','Shacharit, Song of the Day',null,null,null,'song'],['s_hoshienu','הושיענו','Shacharit, Song of the Day',null,null,c=>c.rc,'hoshienu'],['s_barchi','ברכי נפשי','Shacharit, Song of the Day',null,null,c=>c.rc,'barchi'],
   ['s_kaveh','קוה','Shacharit, Kaveh',null,null,null,'kaveh'],['s_ein','אין כאלוקינו ופיטום הקטורת','Shacharit, Kaveh',null,null,c=>c.rc,'ein'],['s_aleinu','עלינו','Shacharit, Aleinu'],['s_rt','תפילין דרבינו תם','Shacharit, Rabbenu Tam'],['s_zchirot','שש זכירות','Shacharit, Six Remembrances'],
@@ -817,8 +825,8 @@ async function partPiece(key){ const P=tpPiece(key); if(!P) throw new Error('?')
     if(Z&&Z.k>=A.k){ const last=out.length-1; out[last]=out[last].slice(0,Z.i-(Z.k===A.k?0:0)); }
     if(A.i>0){ out[0]=(Z&&Z.k===A.k?String(segs[A.k]).slice(A.i,Z.i):String(segs[A.k]).slice(A.i)); }
     segs=out.filter(x=>x.replace(/<[^>]+>/g,'').trim()); }
-  const keep=tflAddNameVerses(short,tflPieceSegments(P[6],tflFilter(short,segs,c,key),c));
-  const name=tpName(P), secPublic=key==='s_torah'?'קריאת התורה (במנין)':''; const blocks=[{cls:'head',html:'<h3>'+name+'</h3><small>'+TFLNAME[kind]+' · '+hebOf(c.d).label+'</small>',w:2,mark:name,public:secPublic}];
-  keep.forEach(x=>{ const h=clean(x), pub=tflPublicLabel(short,x)||secPublic; const note=/^\s*<small>[\s\S]*<\/small>\s*$/.test(h)&&h.replace(/<small>[\s\S]*?<\/small>/g,'').trim()===''&&!/[ְ-ּ]/.test(h); blocks.push({cls:note?'tfl-note':'par',html:'<p>'+h+'</p>',w:pub?1:note?1:wordsOf(h),mark:name,public:pub}); });
+  const keep=tflAddNameVerses(short,tflPieceSegments(P[6],tflFilter(short,segs,c,key),c)).filter(x=>c.minyan||!tflPublicLabel(short,x));   // alone: no Kaddish, Barchu, Kedusha…
+  const name=tpName(P), secPublic=''; const blocks=[{cls:'head',html:'<h3>'+name+'</h3><small>'+TFLNAME[kind]+' · '+hebOf(c.d).label+'</small>',w:2,mark:name,public:secPublic}];
+  keep.forEach(x=>{ const h=clean(x), pub=''; const note=/^\s*<small>[\s\S]*<\/small>\s*$/.test(h)&&h.replace(/<small>[\s\S]*?<\/small>/g,'').trim()===''&&!/[ְ-ּ]/.test(h); blocks.push({cls:note?'tfl-note':'par',html:'<p>'+h+'</p>',w:pub?1:note?1:wordsOf(h),mark:name,public:pub}); });
   if(blocks.length<2) blocks.push({cls:'msg',html:'היום אין צורך בקטע הזה',w:1,mark:name});
-  wcSet('tp:'+key,blocks.reduce((a,b)=>a+b.w,0)); return {title:name, blocks}; }
+  wcSet(wcMin('tp:'+key),blocks.reduce((a,b)=>a+b.w,0)); return {title:name, blocks}; }
