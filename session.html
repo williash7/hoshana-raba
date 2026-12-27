@@ -460,15 +460,19 @@ let GOAL=1, GOAL0=1; const DROP=new Set(), KEEP=new Set();
 let dynamicGoalMark=null;
 // more lessons from the plan that didn't fit – offered if you turn out faster
 const MORE=(Q.get('more')||'').split(',').filter(Boolean);
-async function load(keepPos,reopenId){
+// extend=true: later parts were added or lengthened – everything up to the reading position is rebuilt exactly as it was
+async function load(keepPos,reopenId,extend){
   const resumeOffsets=new Map();
+  const kept=extend?PB.filter(x=>!x.err).map(x=>({p:x.p,pp:PP[x.p]!=null?PP[x.p]-x.a:null,cf:CONF[x.p]!=null?CONF[x.p]-x.a:null,done:x.savedDone})):[];
   if(reopenId){
     for(const part of PB){
       if(part.p!==reopenId&&PP[part.p]!=null) resumeOffsets.set(part.p,PP[part.p]-part.a);
     }
   }else{
     if(keepPos==null) $('doc').innerHTML='<div class="t msg">טוען…</div>';
+    const have=extend?new Map(loadedUnits.filter(x=>x.r).map(x=>[x.u.id,x.r])):new Map();
     loadedUnits=await Promise.all(UNITS.map(async u=>{
+      if(have.has(u.id)) return {u,r:have.get(u.id)};
       const day=syncDateFor(u.id);
       const progress=day?RambamSync.get(day).catch(()=>RambamSync.cached(day)):null;
       try{
@@ -486,7 +490,7 @@ async function load(keepPos,reopenId){
     const keys=a[0]==='tfl'||a[0]==='tp'||p==='korb'?[]:readingKeys(r.blocks), gaps=new Map(Object.entries(studyGaps(p)));
     if(a[0]==='chu') wcSet('chumash:'+isoDate(dateIn(pw,+a[1])),W); if(a[0]==='tan') wcSet('tanyaP:'+isoDate(dateIn(pw,+a[1])),W);
     // skip what was already learned this week
-    const f0=p==='korb'?getProgress('korbanot',isoDate(today)):wkFrac(p);
+    const frozen=extend&&u.start0, f0=frozen?frozen.f0:p==='korb'?getProgress('korbanot',isoDate(today)):wkFrac(p);
     let S=0, k=0;
     while(k<r.blocks.length-1 && S+Math.max(1,r.blocks[k].w)<=f0*W){ S+=Math.max(1,r.blocks[k].w); k++; }
     const day=syncDateFor(p), plan=day&&readerRambamPlan(r.blocks), shared=plan&&RambamSync.cached(day);
@@ -496,6 +500,8 @@ async function load(keepPos,reopenId){
       k=syncedResume(r.blocks,shared.done);
       S=r.blocks.slice(0,k).reduce((sum,b)=>sum+Math.max(1,b.w),0);
     }
+    if(frozen){ k=frozen.k; S=frozen.S; }
+    u.start0={f0,k,S};
     const done=plan?(synced?shared.done:r.blocks.slice(0,k).filter(b=>b.rambam).length):0;
     const total=plan?plan.reduce((sum,ch)=>sum+ch.count,0):0;
     add('part',(r.title||NAMES[p])+(S>0?' <small style="font-family:var(--ui);font-size:.65em;color:var(--muted)">· המשך</small>':''),1,NAMES[p],p);
@@ -532,6 +538,7 @@ async function load(keepPos,reopenId){
   let acc=0; B.forEach(b=>{b.cum=acc; acc+=b.w;}); TOTAL=acc;
   PB.forEach(x=>{
     x.a=B[x.start].cum+1; x.rsC=x.rs!=null?B[x.rs].cum:x.a; x.z=B[x.end-1].cum+B[x.end-1].w;
+    const was=kept.find(y=>y.p===x.p); if(was&&!x.err){ if(was.pp!=null) PP[x.p]=x.a+was.pp; if(was.cf!=null) CONF[x.p]=x.a+was.cf; if(was.done) x.savedDone=true; }
     if(x.rambam)x.rambam.ends=B.slice(x.start,x.end).filter(b=>b.rambam).map(b=>b.cum+b.w);
     if(x.gaps?.size)for(let i=x.start;i<x.end;i++){
       if(x.gaps.has(B[i].readingKey)){x.unreadBlocks.add(B[i]);paintReadingGap(B[i],true);}
@@ -887,6 +894,39 @@ function showOffer(m){ const d=document.createElement('div'); d.className='offer
 // how much you did in this sitting: pieces finished and units by kind
 function didTxt(p){ if(!t0) return 'עוד לא התחלת – לחץ ▶'; const U={}; let parts=0; PB.forEach(x=>{ if(x.err||x.p==='mincha') return; if(p>=x.z-2&&x.rsC<x.z-2) parts++; if(x.ends&&x.ends.length){ const n=x.ends.filter(e=>e>x.rsC+0.5&&e<=p+0.5).length; if(n){ const k=x.un||''; U[k]=(U[k]||0)+n; } } });
   return [parts?(parts===1?'חלק אחד הושלם':parts+' חלקים הושלמו'):''].concat(Object.entries(U).map(([k,v])=>v+(k?' '+k:''))).filter(Boolean).join(' · ')||'עוד לא התחלת'; }
+/* ahead of schedule: what did not fit in the route comes in by itself, in the route's own order */
+const AUTO=(Q.get('auto')||'').split(',').filter(Boolean).map(x=>{ const [id,w]=x.split('~'); return {id,end:w&&w[0]==='e'?+w.slice(1):null}; });
+const ROUTE=(r=>r&&r.day===isoDate(today)?r.ids:[])(lsGet('route-order-v1',null));
+const routeIx=id=>{ let i=ROUTE.indexOf(id); if(i<0&&/^tp:/.test(id)) i=ROUTE.indexOf(tflWholeId(tpKind(id.split(':')[1]))); return i<0?1e6:i; };
+let extending=false, lastScroll=0, extendAt=Date.now()+15000; addEventListener('scroll',()=>{ lastScroll=Date.now(); },{passive:true});
+const cutShort=()=>PB.map((x,i)=>({x,u:UNITS[i],i})).filter(o=>!o.x.err&&o.u.end!=null&&o.x.S+o.x.G<o.u.full*o.x.W-3);
+function spareWords(){ const pace=Math.max(20,Math.min(400,fit?getWpm():wpm)); let need=0;
+  PB.forEach((x,i)=>{ if(x.err||x.p==='mincha') return; const here=inPart(x,curPos); if(!here&&!x.gaps.size&&(/^tp:/.test(x.p)?tpFrac(x.p):x.p==='korb'?getProgress('korbanot',isoDate(today)):wkFrac(x.p))>=1) return;
+    const u=UNITS[i], end=u.end!=null&&u.plan?Math.min(x.z,x.rsC+u.plan):x.z; need+=Math.max(0,end-(here?curPos:Math.max(x.rsC,PP[x.p]||0))); });
+  return {pace,words:readLeftMs()/6e4*pace-need}; }
+async function extendRoute(){
+  if(extending||!ready||FREE||OPEN||touching||DROP.size||(!t0&&!UNTILMS)||Date.now()<extendAt||(!playing&&Date.now()-lastScroll<1500)) return;
+  const cur=PB.findIndex(x=>inPart(x,curPos)); if(cur<0) return;
+  let {pace,words}=spareWords(); if(words<3*pace) return;
+  extending=true; extendAt=Date.now()+20000; const names=[];
+  try{
+    // first the lesson that was shortened, then the ones left out
+    for(const o of cutShort()){ if(o.i<cur) continue; const missing=o.u.full*o.x.W-(o.x.S+o.x.G);
+      if(missing<=words+pace/2){ o.u.end=o.u.full===1?null:o.u.full; if(o.u.end==null) o.u.plan=null; words-=missing; }
+      else if(words>=5*pace){ o.u.end=Math.min(o.u.full,(o.x.S+o.x.G+words)/o.x.W); words=0; } else words=0;
+      if(o.u.end==null||(o.x.S+o.x.G)<o.u.end*o.x.W-3) names.push(NAMES[o.x.p]); }
+    while(AUTO.length&&words>=3*pace){ const a=AUTO[0]; if(UNITS.some(u=>u.id===a.id)||wkFrac(a.id)>=1){ AUTO.shift(); continue; }
+      let r; try{ r=await loadUnit(a.id); }catch(e){ AUTO.shift(); continue; }
+      const full=a.end??1, W=r.blocks.reduce((s,b)=>s+Math.max(1,b.w),0), f=wkFrac(a.id), size=Math.max(1,(full-f)*W); let end;
+      if(size<=words+pace/2){ end=a.end; words-=size; } else if(words>=5*pace){ end=f+words/W; words=0; } else break;
+      AUTO.shift(); const now=PB.findIndex(x=>inPart(x,curPos)), ix=routeIx(a.id); let at=UNITS.findIndex((u,j)=>j>now&&routeIx(u.id)>ix); if(at<0) at=UNITS.length;
+      const u={id:a.id,end:end??null,plan:null,full}; UNITS.splice(at,0,u); loadedUnits.push({u,r}); NAMES[a.id]=uName(a.id); names.push(NAMES[a.id]); }
+    if(!names.length) return;
+    await load(curPos,null,true); offered=false; if(fit) applyFit();
+    const list=[...new Set(names)]; note('הקדמת, אז נכנס עוד מהמסלול: <b>'+list.slice(0,3).map(escH).join(' · ')+'</b>'+(list.length>3?' ועוד '+(list.length-3):''),[['בסדר',null]],10000);
+  }catch(e){ console.error(e); } finally{ extending=false; } }
+UNITS.forEach(u=>{ if(u.end!=null) u.full=/^chas/.test(u.id)?u.end:1; });
+setInterval(extendRoute,3000);
 let appending=false;
 function openMore(p){ if(!OPEN||appending||!ready||!MORE.length||TOTAL-p>600) return; appending=true; const id=MORE.shift(); UNITS.push({id,end:null,plan:null}); NAMES[id]=uName(id); load(p).then(()=>{ appending=false; }).catch(()=>{ appending=false; }); }
 // side button: switch the current Chumash / Tanya / Rambam between Sefaria and the booklet
