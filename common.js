@@ -466,6 +466,8 @@ function noTachDay(d){ const x=hInfo(d), m=x.m, n=x.d; if(x.wd===6) return true;
   if(m===7) return true; if(m===8&&(n===14||n===18)) return true; if(m===9&&n<=12) return true;
   if(m===11&&(n===15||(n===9&&x.wd!==6)||(n===10&&x.wd===0))) return true;
   if(m===3&&(n===10||n===19||n===20)) return true; if(m===10&&(n===12||n===13)) return true; return false; }
+// Yom Tov itself (not Chol Hamoed): a week that has one before its Shabbos has no Vihi Noam on Motzaei Shabbos
+function isYomTovDay(d,dia){ const {m,d:n}=hInfo(d); return (m===1&&[1,2,10,15,22].concat(dia?[16,23]:[]).includes(n))||(m===7&&[15,21].concat(dia?[16,22]:[]).includes(n))||(m===9&&(n===6||(dia&&n===7))); }
 function tflCtx(kind,now){ now=now||new Date(); const dia=!!lsGet('home-v1',{}).diaspora, d=tflDate(kind,now), x=hInfo(d), m=x.m, n=x.d, wd=x.wd;
   const rc=n===30||(n===1&&m!==1), chan=isChanukah(d), fast=isFast(d);
   const purim=(x.men==='Adar'||x.men==='Adar II')&&n===14;
@@ -482,7 +484,7 @@ function tflCtx(kind,now){ now=now||new Date(); const dia=!!lsGet('home-v1',{}).
   const elulHR=m===12||(m===1&&n<=21);
   let omer=0; for(let k=0;k<50;k++){ const y=hInfo(addDays(d,-k)); if(y.m===7&&y.d===16){ omer=k+1; break; } } if(omer>49) omer=0;
   const afterChatzot=kind==='shacharit'&&now.getTime()>=noonMs(now), lateShacharit=afterChatzot&&tflShacharitMode(now)!=='full';
-  return {d,kind,dia,m,n,wd,rc,chan,fast,tishaBav:fast==='תשעה באב',purim,chm,ayt,winterGev,winterBar,noTach,monThu,torah,hallel,elulHR,omer,motzash:kind==='maariv'&&wd===0,afterChatzot,lateShacharit,minyan:isMinyan()}; }
+  return {d,kind,dia,m,n,wd,rc,chan,fast,tishaBav:fast==='תשעה באב',purim,chm,ayt,winterGev,winterBar,noTach,monThu,torah,hallel,elulHR,omer,motzash:kind==='maariv'&&wd===0,vihiNoam:kind==='maariv'&&wd===0&&fast!=='תשעה באב'&&![0,1,2,3,4,5].some(k=>isYomTovDay(addDays(d,k),dia)),afterChatzot,lateShacharit,minyan:isMinyan()}; }
 // what is different today – shown at the top of the prayer
 function tflNotes(c){ const L=[];
   if(c.lateShacharit) L.push('שחרית אחרי חצות ליחיד: בלי ברוך שאמר, ישתבח, ברכות קריאת שמע, שמונה עשרה, תחנון, קריאת התורה וקדישים');
@@ -673,8 +675,8 @@ function tflFilter(sec,segs,c,pieceKey){ segs=segs.map(tflReadForm); const out=[
     // לדוד ה׳ אורי (and its instruction) only from Rosh Chodesh Elul to Hoshana Raba
     if(/^מר״ח אלול/.test(lead)){ if(c.elulHR){ out.push(s); if(segs[i+1]) out.push(segs[++i]); } else if(segs[i+1]&&/לְדָוִד|לְדָוִֹד|לדוד/.test(tpStrip(segs[i+1]).slice(0,8)+segs[i+1].slice(0,40))) i++; continue; }
     // ויהי נועם, יושב בסתר, ואתה קדוש – only on Motzaei Shabbos, until עלינו
-    if(mode==='motzash'){ if(/^\s*<b>עָלֵ/.test(s)) mode=null; else { if(c.motzash) out.push(tflInline(s,c)); continue; } }
-    if(/^<b>למוצאי שבת<\/b>\s*$/.test(String(s).trim())){ mode='motzash'; if(c.motzash) out.push(s); continue; }
+    if(mode==='motzash'){ if(/^\s*<b>עָלֵ/.test(s)) mode=null; else { if(c.vihiNoam) out.push(tflInline(String(s).replace(/<small>[^<]*קדיש שלם[^<]*<\/small>\s*$/,''),c)); continue; } }
+    if(/^<b>למוצאי שבת<\/b>\s*$/.test(String(s).trim())){ mode='motzash'; if(c.vihiNoam) out.push(s); continue; }
     if(/^בעשי״ת|^בעשרת ימי תשובה/.test(lead)){ if(c.ayt) out.push('<span class="tfl-ch">'+tflInline(String(s).replace(/^\s*<small>[\s\S]*?<\/small>\s*/,''),c)+'</span>'); continue; }
     // The long Avinu Malkeinu replaces the short daily one in the Ten Days and on fasts.
     if(/^בתענית צ[י]?בור ובעשי״ת/.test(lead)){ if(c.fast&&sec==='Tachnun'){ if(segs[i+1]&&/^אבינו מלכנו אבינו אתה/.test(tflPlain(segs[i+1]))) i++; }
@@ -700,6 +702,36 @@ function tflFilter(sec,segs,c,pieceKey){ segs=segs.map(tflReadForm); const out=[
       if(/^יש נוהגין|^ויאמר/.test(lead)) continue; if(/^בראש חדש (\[אחר|וביום טוב)|^ומוציאין ספר תורה/.test(lead)) continue; s=tflHallelRepeats(s); }
     if(/^כשהש״ץ חוזר|^מודים דרבנן|^לשליח ציבור/.test(lead)){ out.push('<div class="tfl-opt">'+s+'</div>'); continue; }
     out.push(tflInline(s,c)); }
+  return out; }
+/* Kaddish (with a minyan), Chabad wording from the siddur itself. The source prints it in some places and only mentions it in
+   others, so every place gets its own Kaddish by the order of the day: half, full (titkabel), mourner's, or derabbanan. */
+const KAD_NAME={half:'הש״ץ אומר חצי קדיש:',full:'הש״ץ אומר קדיש שלם:',fullNoTit:'הש״ץ אומר קדיש שלם, בלי תתקבל:',yatom:'קדיש יתום:',rabanan:'קדיש דרבנן:'};
+const KAD_PARTS={half:['start'],full:['start','tit','shl','ose'],fullNoTit:['start','shl','ose'],yatom:['start','shl','ose'],rabanan:['start','rab','shl','ose']};
+async function tflKaddishText(c){ if(!c.minyan||c.lateShacharit||c.kind==='shema') return null;
+  const get=s=>sefJSON(SEF+'/api/texts/'+encodeURIComponent('Weekday Siddur Chabad, Shacharit, '+s)+'?context=0').then(j=>flat(j.he).map(String));
+  try{ const [a,b]=await Promise.all([get('Kaveh'),get('Ashrei Uva LeZion')]), all=a.concat(b), f=re=>all.find(s=>re.test(tflPlain(s)));
+    const T={start:all.find(isKadStart),rab:f(/^על ישראל ועל רבנן/),tit:f(/^תתקבל צלות/),shl:f(/^יהא שלמא/),ose:f(/^עשה שלום/)}; return Object.values(T).every(Boolean)?T:null; }catch(e){ return null; } }
+function tflKaddish(type,c,T){ return [`<small>${KAD_NAME[type]}</small>`].concat(KAD_PARTS[type].map(k=>tflInline(T[k],c))).map(x=>'<div class="tfl-tzibbur">'+x+'</div>'); }
+function tflPlaceKaddish(sec,segs,c,T,key){ if(!T||!segs.length) return segs;
+  const isKad=s=>/class="tfl-tzibbur"/.test(s)&&(isKadNote(s)||isKadStart(s)||isKadPart(s)), K=t=>tflKaddish(t,c,T);
+  const mark=run=>{ const p=run.map(tflPlain), has=re=>p.some(x=>re.test(x)); return has(/^על ישראל ועל רבנן/)?'rabanan':has(/^תתקבל/)?'full':has(/^יהא שלמא/)?'yatom':run.some(isKadStart)?'half':/דרבנן/.test(p[0])?'rabanan':/יתום/.test(p[0])?'yatom':/חצי/.test(p[0])?'half':'full'; };
+  const swap=t=>{ // null: not said here today
+    if(sec==='Song of the Day'||sec===SELICHOT_SEC) return null;
+    if(sec==='Tachnun'&&tflSelichotRef(c)) return null;                                  // said after Selichot
+    if(sec==='Ashrei Uva LeZion') return c.rc?null:c.chm?'half':c.tishaBav?'fullNoTit':t;   // with Musaf the full Kaddish was said after Hallel
+    if(sec==='Maariv'&&t==='full'&&c.vihiNoam) return 'half';                              // the full one follows Ve'ata Kadosh
+    return t; };
+  const out=[]; for(let i=0;i<segs.length;i++){ if(!isKad(segs[i])){ out.push(segs[i]); continue; }
+    const run=[segs[i]]; while(segs[i+1]&&isKad(segs[i+1])&&!(run.some(isKadStart)&&(isKadNote(segs[i+1])||isKadStart(segs[i+1])))) run.push(segs[++i]);
+    const t=swap(mark(run)); if(t) out.push(...K(t)); }
+  const end=t=>out.push(...K(t));
+  if(sec==='Morning Prayer') end('rabanan');                                               // after Korbanos, before Hodu
+  if(sec==='The Amidah'&&c.noTach&&!c.hallel) end('half');                                 // no Tachanun: right after the repetition
+  if(sec==='Hallel') end(c.rc||c.chm?'full':'half');
+  if(sec===SELICHOT_SEC) end('half');
+  if(sec==='Song of the Day'&&(!key||key===(c.rc?'s_barchi':'s_shir'))) end('yatom');      // once, after everything said with the Song of the Day
+  if(sec==='Amidah'&&c.kind==='mincha'&&c.noTach) end('full');
+  if(sec==='Maariv'&&c.vihiNoam){ const at=out.findIndex(s=>/^עלינו לשבח/.test(tflPlain(s))); if(at>=0) out.splice(at,0,...K('full')); }
   return out; }
 function tflPlain(s){ return String(s).replace(/<[^>]+>/g,' ').replace(/[\u05BE|]/g,' ').replace(/[\u0591-\u05C7]/g,'').replace(/\s+/g,' ').trim(); }
 function tflSubhead(sec,s,c){ const p=tflPlain(s);
@@ -743,7 +775,7 @@ function omerWords(n){ const u=n%10, t=Math.floor(n/10); let w;
   const W=wk===1?'שבוע אחד':OMER_N[wk]+' שבועות', D=d===0?'':d===1?' ויום אחד':' ו'+OMER_N[d]+' ימים';
   return 'הַיּוֹם '+w+' שֶׁהֵם '+W+D+' לָעֹמֶר'; }
 const SEFIROT=['חסד','גבורה','תפארת','נצח','הוד','יסוד','מלכות'];
-async function partPrayer(kind,now){ const c=tflCtx(kind,now), secs=tflSections(kind,c);
+async function partPrayer(kind,now){ const c=tflCtx(kind,now), secs=tflSections(kind,c), kadText=await tflKaddishText(c);
   const [data,torahData]=await Promise.all([
     Promise.all(secs.map(s=>s===SELICHOT_SEC&&CHABAD_FAST_SELICHOT[c.fast]?Promise.resolve({he:[]}):sefJSON(SEF+'/api/texts/'+encodeURIComponent(tflTextRef(s,c))+'?context=0').catch(e=>({err:e})))),
     secs.includes('Shacharit, Torah Reading')?tflTorahData(c).catch(e=>{ console.warn('Torah reading text failed',e); return []; }):Promise.resolve([])
@@ -754,7 +786,7 @@ async function partPrayer(kind,now){ const c=tflCtx(kind,now), secs=tflSections(
     if(j.err){ blocks.push({cls:'msg',html:'לא הצלחתי לטעון את '+he,w:1,mark:he}); return; }
     let segs=short===SELICHOT_SEC?tflSelichotSegments(j,c,fastAvinu):flat(j.he).filter(x=>x!=null&&String(x).trim()); if(short==='Torah Reading') segs=tflInsertTorah(segs,tflTorahSegments(torahData));
     if(short==='Torah Reading'&&!c.minyan) return;
-    const keep=tflAddNameVerses(short,tflFilter(short,segs,c)).filter(x=>c.minyan||!tflPublicLabel(short,x)); if(!keep.length) return;
+    const keep=tflPlaceKaddish(short,tflAddNameVerses(short,tflFilter(short,segs,c)),c,kadText).filter(x=>c.minyan||!tflPublicLabel(short,x)); if(!keep.length) return;
     const secPublic=''; blocks.push({cls:'head',html:'<h3>'+he+'</h3>',w:1,mark:he,public:secPublic});
     keep.forEach(x=>{ const sub=tflSubhead(short,x,c), pub=''; if(sub) blocks.push({cls:'head',html:'<h3>'+sub+'</h3>',w:1,mark:sub,public:pub});
       const h=clean(x); const note=/^\s*<small>[\s\S]*<\/small>\s*$/.test(h)&&h.replace(/<small>[\s\S]*?<\/small>/g,'').trim()===''&&!/[\u05B0-\u05BC]/.test(h); blocks.push({cls:note?'tfl-note':'par',html:'<p>'+h+'</p>',w:pub?1:note?1:wordsOf(h),mark:sub||he,public:pub}); });
@@ -816,7 +848,7 @@ function tflPieceSegments(mode,segs,c){ if(!mode||!c.rc) return segs; const at=r
   if(mode==='kaveh') return segs.slice(0,e<0?segs.length:e);
   if(mode==='ein') return e<0?[]:segs.slice(e);
   return segs; }
-async function partPiece(key){ const P=tpPiece(key); if(!P) throw new Error('?'); const kind=tpKind(key), c=tflCtx(kind);
+async function partPiece(key,now){ const P=tpPiece(key); if(!P) throw new Error('?'); const kind=tpKind(key), c=tflCtx(kind,now), kadText=await tflKaddishText(c);
   const [j,torahData,tachData]=await Promise.all([
     P[2]===SELICHOT_SEC&&CHABAD_FAST_SELICHOT[c.fast]?Promise.resolve({he:[]}):sefJSON(SEF+'/api/texts/'+encodeURIComponent(tflTextRef(P[2],c))+'?context=0'),
     key==='s_torah'?tflTorahData(c).catch(e=>{ console.warn('Torah reading text failed',e); return []; }):Promise.resolve([]),
@@ -830,7 +862,7 @@ async function partPiece(key){ const P=tpPiece(key); if(!P) throw new Error('?')
     if(Z&&Z.k>=A.k){ const last=out.length-1; out[last]=out[last].slice(0,Z.i-(Z.k===A.k?0:0)); }
     if(A.i>0){ out[0]=(Z&&Z.k===A.k?String(segs[A.k]).slice(A.i,Z.i):String(segs[A.k]).slice(A.i)); }
     segs=out.filter(x=>x.replace(/<[^>]+>/g,'').trim()); }
-  const keep=tflAddNameVerses(short,tflPieceSegments(P[6],tflFilter(short,segs,c,key),c)).filter(x=>c.minyan||!tflPublicLabel(short,x));   // alone: no Kaddish, Barchu, Kedusha…
+  const keep=tflPlaceKaddish(short,tflAddNameVerses(short,tflPieceSegments(P[6],tflFilter(short,segs,c,key),c)),c,kadText,key).filter(x=>c.minyan||!tflPublicLabel(short,x));   // alone: no Kaddish, Barchu, Kedusha…
   const name=tpName(P), secPublic=''; const blocks=[{cls:'head',html:'<h3>'+name+'</h3><small>'+TFLNAME[kind]+' · '+hebOf(c.d).label+'</small>',w:2,mark:name,public:secPublic}];
   keep.forEach(x=>{ const h=clean(x), pub=''; const note=/^\s*<small>[\s\S]*<\/small>\s*$/.test(h)&&h.replace(/<small>[\s\S]*?<\/small>/g,'').trim()===''&&!/[ְ-ּ]/.test(h); blocks.push({cls:note?'tfl-note':'par',html:'<p>'+h+'</p>',w:pub?1:note?1:wordsOf(h),mark:name,public:pub}); });
   if(blocks.length<2) blocks.push({cls:'msg',html:'היום אין צורך בקטע הזה',w:1,mark:name});

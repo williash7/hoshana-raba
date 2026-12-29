@@ -20,7 +20,7 @@ context.window = context;
 vm.createContext(context);
 const source = fs.readFileSync(path.join(__dirname, '..', 'common.js'), 'utf8');
 vm.runInContext(source + `
-  globalThis.prayerTest = {tflCtx, tflSections, tflFilter, tpToday, tflPieceSegments, tflPlain, tflPublicLabel, tflInline, tflAddNameVerses, tflKindDone, tflSetDone, tflSelichotRef, tflSelichotSegments, tflFastAvinu, tflShacharitMode, tflSetShacharitMode, tflTorahSpecs, tflSelectTorah, tflInsertTorah};
+  globalThis.prayerTest = {tflCtx, tflSections, tflFilter, tpToday, tflPieceSegments, tflPlain, tflPublicLabel, tflInline, tflAddNameVerses, tflKindDone, tflSetDone, tflSelichotRef, tflSelichotSegments, tflFastAvinu, tflShacharitMode, tflSetShacharitMode, tflTorahSpecs, tflSelectTorah, tflInsertTorah, tflPlaceKaddish};
 `, context);
 const api = context.prayerTest;
 
@@ -29,6 +29,31 @@ assert.equal(api.tflCtx('shacharit', new Date(2026, 11, 28, 9)).minyan, false);
 assert.equal(api.tpToday(new Date(2026, 11, 28, 9)).some(p => p[0] === 's_torah'), false);
 memory.set('minyan-v1', 'true');
 assert.equal(api.tpToday(new Date(2026, 11, 28, 9)).some(p => p[0] === 's_torah'), true);
+{ // which Kaddish is said where, by the day
+  const T = {start:'יתגדל ויתקדש שמה רבא', rab:'על ישראל ועל רבנן', tit:'תתקבל צלותהון', shl:'יהא שלמא רבא', ose:'עשה שלום במרומיו'};
+  const at = (kind, y, m, d, h) => api.tflCtx(kind, new Date(y, m - 1, d, h || 9));
+  const names = (sec, segs, c, key) => Array.from(api.tflPlaceKaddish(sec, segs, c, T, key)).map(api.tflPlain).filter(s => /קדיש/.test(s) && !/^יתגדל/.test(s));
+  const tz = s => '<div class="tfl-tzibbur">' + s + '</div>', full = [T.start, T.tit, T.shl, T.ose].map(tz);
+  const HALF = 'הש״ץ אומר חצי קדיש:', FULL = 'הש״ץ אומר קדיש שלם:';
+  const plain = at('shacharit', 2026, 12, 29), noTach = at('shacharit', 2026, 11, 29), chan = at('shacharit', 2026, 12, 6), rc = at('shacharit', 2026, 12, 10), fast = at('shacharit', 2026, 12, 20);
+  assert.deepEqual(names('Morning Prayer', ['א'], plain), ['קדיש דרבנן:']);
+  assert.deepEqual(names('The Amidah', ['א'], plain), []);
+  assert.deepEqual(names('The Amidah', ['א'], noTach), [HALF]);
+  assert.deepEqual(names('Hallel', ['א'], chan), [HALF]);
+  assert.deepEqual(names('Hallel', ['א'], rc), [FULL]);
+  assert.deepEqual(names('Ashrei Uva LeZion', ['א', ...full], plain), [FULL]);
+  assert.deepEqual(names('Ashrei Uva LeZion', ['א', ...full], rc), []);
+  assert.deepEqual(names('Tachnun', ['א', tz(T.start)], fast), []);
+  assert.deepEqual(names('Song of the Day', ['א', tz('<small>קדיש יתום:</small>')], plain, 's_shir'), ['קדיש יתום:']);
+  assert.deepEqual(names('Song of the Day', ['א', tz('<small>קדיש יתום:</small>')], rc, 's_shir'), []);
+  assert.deepEqual(names('Song of the Day', ['א'], rc, 's_barchi'), ['קדיש יתום:']);
+  assert.deepEqual(names('Amidah', ['א'], at('mincha', 2026, 11, 29)), [FULL]);
+  const maariv = ['א', ...full, 'ואתה קדוש', 'עלינו לשבח'];
+  assert.deepEqual(names('Maariv', maariv, at('maariv', 2026, 11, 21, 21)), [HALF, FULL]);
+  assert.deepEqual(names('Maariv', maariv, at('maariv', 2026, 12, 29, 21)), [FULL]);
+  assert.deepEqual(names('Maariv', maariv, at('maariv', 2027, 4, 17, 22)), [FULL]);   // Pesach falls in that week
+  assert.equal(api.tflPlaceKaddish('Hallel', ['א'], chan, null).length, 1);              // alone: nothing is added
+}
 { // only the form that is read, not the written-form note
   const c = api.tflCtx('shacharit', new Date(2026, 11, 28, 9));
   assert.equal(api.tflFilter('Morning Prayer', ["בְּכָל צָרָתָם לוֹ לא כ' צָר, וּמַלְאַךְ"], c)[0], 'בְּכָל צָרָתָם לוֹ צָר, וּמַלְאַךְ');
