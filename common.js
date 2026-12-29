@@ -750,12 +750,13 @@ const REBBE_NAME_VERSES=[
 function personalVerses(){ const x=lsGet('personal-verses-v1',{names:[]}); return x&&Array.isArray(x.names)?x.names:[]; }
 const YIHYU_RE=new RegExp('י[\\u0591-\\u05C7]*ה[\\u0591-\\u05C7]*י[\\u0591-\\u05C7]*ו[\\u0591-\\u05C7]*\\s+ל[\\u0591-\\u05C7]*ר[\\u0591-\\u05C7]*צ[\\u0591-\\u05C7]*ו[\\u0591-\\u05C7]*ן[\\u0591-\\u05C7]*','g');
 const tflEsc=s=>String(s==null?'':s).replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));
-function tflNameVerseHtml(){ const mine=personalVerses(), all=REBBE_NAME_VERSES.map(v=>'<small>פסוק הרבי – '+tflEsc(v.name)+':</small><br>'+tflEsc(v.text)+' <small>('+tflEsc(v.ref)+')</small>');
-  if(mine.length) mine.forEach(v=>all.push('<small>הפסוק האישי – '+tflEsc(v.name)+':</small><br>'+tflEsc(v.text||v.t)+' <small>('+tflEsc(v.heRef||v.h||v.ref||v.r)+')</small>'));
-  else all.push('<small>לבחירת פסוק אישי: תפילה ← פסוק לפי השם</small>'); return '<br>'+all.join('<br><br>')+'<br><br>'; }
+// one line of heading (with the source) and the verse under it, with no empty lines between them
+function tflNameVerseHtml(){ const row=(title,name,text,ref)=>'<small>'+title+' – '+tflEsc(name)+(ref?' ('+tflEsc(ref)+')':'')+':</small><br>'+tflEsc(text), mine=personalVerses();
+  const all=REBBE_NAME_VERSES.map(v=>row('פסוק הרבי',v.name,v.text,v.ref)).concat(mine.length?mine.map(v=>row('הפסוק האישי',v.name,v.text||v.t,v.heRef||v.h||v.ref||v.r)):['<small>לבחירת פסוק אישי: תפילה ← פסוק לפי השם</small>']);
+  return '<br>'+all.join('<br>')+'<br>'; }
 function tflAddNameVerses(sec,segs){ if(!['The Amidah','Amidah','Rosh Chodesh','Maariv'].includes(sec)) return segs; let last=null;
   segs.forEach((s,i)=>{ YIHYU_RE.lastIndex=0; let m; while((m=YIHYU_RE.exec(String(s)))) last={i,at:m.index}; }); if(!last) return segs;
-  const out=segs.slice(), s=String(out[last.i]); out[last.i]=s.slice(0,last.at)+tflNameVerseHtml()+s.slice(last.at); return out; }
+  const out=segs.slice(), s=String(out[last.i]); out[last.i]=s.slice(0,last.at).replace(/(?:\s|<br\s*\/?>)+$/,'')+tflNameVerseHtml()+s.slice(last.at); return out; }
 function tflSections(kind,c){ let secs=TFL[kind].slice();
   if(kind==='shacharit'){
     if(c.noTach) secs=secs.filter(s=>!/Tachnun/.test(s)); if(!c.torah) secs=secs.filter(s=>!/Torah Reading/.test(s));
