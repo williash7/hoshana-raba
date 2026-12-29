@@ -602,6 +602,7 @@ function tflAvinuLong(s,c){ let t=String(s);
   return t;
 }
 function tflFastAvinu(j,c){ const s=flat(j&&j.he).find(x=>/^בתענית צ[י]?בור ובעשי״ת/.test(smallLead(x))); return s?tflAvinuLong(s,c):''; }
+CHABAD_FAST_SELICHOT['גדליה']=CHABAD_FAST_SELICHOT['צום גדליה'];   // the name tflCtx gives this fast
 function tflSelichotSegments(j,c,fastAvinu){ const source=flat(j&&j.he).filter(x=>x!=null&&String(x).trim()), local=CHABAD_FAST_SELICHOT[c&&c.fast];
   if(!local) return source;
   const out=[]; let piyut='';
@@ -630,7 +631,7 @@ function tflInline(s,c){ let t=tflThrice(String(s));
   return t; }
 // keep / drop each segment by its instruction
 // compared without vowels: the source orders the marks differently from one place to another
-const isKadStart=s=>/^יתגדל ויתקדש/.test(tflPlain(s)), isKadPart=s=>/^(תתקבל צלות|יהא שלמא|עשה שלום|על ישראל ועל רבנן)/.test(tflPlain(s));
+const isKadStart=s=>/^יתגדל ויתקדש/.test(tflPlain(s)), isKadPart=s=>/^(תתקבל צלות|יהא שלמא|עשה ה?שלום|על ישראל ועל רבנן)/.test(tflPlain(s));
 const isBarchu=s=>/^(חזן:? ברכו את יי|קהל וחזן:? ברוך יי המברך)/.test(tflPlain(s));
 const isKadNote=s=>{ const p=String(s).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim(); return /קדיש/.test(p)&&p.length<70&&!/[\u05B0-\u05BC]/.test(p); };
 const tflWordRe=m=>new RegExp(m.split('').map(ch=>ch===' '?'(?:<[^>]+>|[\\s\\u05BE])+':ch+'[\\u0591-\\u05C7]*(?:<[^>]+>)*').join(''));
@@ -646,6 +647,8 @@ function tflFilter(sec,segs,c,pieceKey){ segs=segs.map(tflReadForm); const out=[
     if(sec===SELICHOT_SEC&&/^ביחיד אין אומר זה/.test(latePlain)){ if(!c.minyan) i+=2; continue; }
     if(sec===SELICHOT_SEC&&!c.minyan&&(/^ויעבר יהוה על פניו/.test(latePlain)||/^יהוה יהוה אל רחום וחנון/.test(latePlain))) continue;
     if(sec===SELICHOT_SEC&&!c.minyan&&(isKadNote(s)||isKadStart(s))){ while(segs[i+1]&&isKadPart(segs[i+1])) i++; continue; }
+    // the Aramaic passage of Selichot is not said alone
+    if(sec===SELICHOT_SEC&&!c.minyan&&/^רחמנא דעני/.test(latePlain)) continue;
     // Tachanun alone: from Vayaavor to Venakeh is left out (Shacharit and Mincha)
     if((sec==='Tachnun'||sec==='Tachanun')&&c.minyan===false&&/^(ויעבר יי על פניו ויקרא|יי יי אל רחום וחנון)/.test(latePlain)) continue;
     // After chatzot, say Pesukei Dezimra without its opening and closing blessings.

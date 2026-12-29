@@ -29,6 +29,11 @@ assert.equal(api.tflCtx('shacharit', new Date(2026, 11, 28, 9)).minyan, false);
 assert.equal(api.tpToday(new Date(2026, 11, 28, 9)).some(p => p[0] === 's_torah'), false);
 memory.set('minyan-v1', 'true');
 assert.equal(api.tpToday(new Date(2026, 11, 28, 9)).some(p => p[0] === 's_torah'), true);
+{ // Selichot alone: no Aramaic passage and nothing left of the Kaddish
+  const c = api.tflCtx('shacharit', new Date(2026, 11, 20, 9)), segs = ['עֲנֵנוּ', 'רַחֲמָנָא דְעָנֵי לַעֲנִיֵּי עֲנֵינָא', 'יִתְגַּדַּל וְיִתְקַדַּשׁ', 'עֹשֶׂה הַשָּׁלוֹם בִּמְרוֹמָיו'];
+  assert.deepEqual(Array.from(api.tflFilter('Fast Day Selichot', segs, Object.assign({}, c, {minyan: false})), api.tflPlain), ['עננו']);
+  assert.equal(api.tflFilter('Fast Day Selichot', segs, c).length, 4);
+}
 { // the Thirteen Attributes in Tachanun only with a minyan; what comes before and after stays
   const segs = ['אֵל אֶרֶךְ אַפַּיִם אַתָּה', 'וַיַּעֲבֹר יְיָ | עַל־פָּנָיו וַיִּקְרָא', 'יְיָ | יְיָ אֵל רַחוּם וְחַנּוּן אֶרֶךְ אַפַּיִם', 'רַחוּם וְחַנּוּן חָטָאנוּ לְפָנֶיךָ'];
   const c = api.tflCtx('mincha', new Date(2026, 11, 29, 14));
