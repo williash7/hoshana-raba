@@ -646,6 +646,8 @@ function tflFilter(sec,segs,c,pieceKey){ segs=segs.map(tflReadForm); const out=[
     if(sec===SELICHOT_SEC&&/^ביחיד אין אומר זה/.test(latePlain)){ if(!c.minyan) i+=2; continue; }
     if(sec===SELICHOT_SEC&&!c.minyan&&(/^ויעבר יהוה על פניו/.test(latePlain)||/^יהוה יהוה אל רחום וחנון/.test(latePlain))) continue;
     if(sec===SELICHOT_SEC&&!c.minyan&&(isKadNote(s)||isKadStart(s))){ while(segs[i+1]&&isKadPart(segs[i+1])) i++; continue; }
+    // Tachanun alone: from Vayaavor to Venakeh is left out (Shacharit and Mincha)
+    if((sec==='Tachnun'||sec==='Tachanun')&&c.minyan===false&&/^(ויעבר יי על פניו ויקרא|יי יי אל רחום וחנון)/.test(latePlain)) continue;
     // After chatzot, say Pesukei Dezimra without its opening and closing blessings.
     if(c.lateShacharit&&sec==='Pesukei Dezimra'){
       if(!latePzd&&/(?:^| )ברוך שאמר(?: |$)/.test(latePlain)) latePzd='baruch';

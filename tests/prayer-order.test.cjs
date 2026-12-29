@@ -29,6 +29,14 @@ assert.equal(api.tflCtx('shacharit', new Date(2026, 11, 28, 9)).minyan, false);
 assert.equal(api.tpToday(new Date(2026, 11, 28, 9)).some(p => p[0] === 's_torah'), false);
 memory.set('minyan-v1', 'true');
 assert.equal(api.tpToday(new Date(2026, 11, 28, 9)).some(p => p[0] === 's_torah'), true);
+{ // the Thirteen Attributes in Tachanun only with a minyan; what comes before and after stays
+  const segs = ['אֵל אֶרֶךְ אַפַּיִם אַתָּה', 'וַיַּעֲבֹר יְיָ | עַל־פָּנָיו וַיִּקְרָא', 'יְיָ | יְיָ אֵל רַחוּם וְחַנּוּן אֶרֶךְ אַפַּיִם', 'רַחוּם וְחַנּוּן חָטָאנוּ לְפָנֶיךָ'];
+  const c = api.tflCtx('mincha', new Date(2026, 11, 29, 14));
+  for (const sec of ['Tachnun', 'Tachanun']) {
+    assert.equal(api.tflFilter(sec, segs, c).length, 4);
+    assert.deepEqual(Array.from(api.tflFilter(sec, segs, Object.assign({}, c, {minyan: false})), api.tflPlain), ['אל ארך אפים אתה', 'רחום וחנון חטאנו לפניך']);
+  }
+}
 { // which Kaddish is said where, by the day
   const T = {start:'יתגדל ויתקדש שמה רבא', rab:'על ישראל ועל רבנן', tit:'תתקבל צלותהון', shl:'יהא שלמא רבא', ose:'עשה שלום במרומיו'};
   const at = (kind, y, m, d, h) => api.tflCtx(kind, new Date(y, m - 1, d, h || 9));
