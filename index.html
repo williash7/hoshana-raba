@@ -442,7 +442,7 @@ nav.tabs a.on{color:#2f78d0;background:#e8eff9}
   <a href="#pray" data-v="pray"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 18.5h18M6 18.5a6 6 0 0 1 12 0M12 4v3M4.9 8.9l2 2M19.1 8.9l-2 2"/></svg>תפילה</a>
   <a href="#progress" data-v="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/></svg>התקדמות</a>
 </nav>
-<script src="common.js?v=plan5"></script>
+<script src="common.js?v=plan6"></script>
 <script src="rambam-sync.js?v=1"></script>
 <script>
 RambamSync.followPairLink();
@@ -875,6 +875,8 @@ function toggleRoute(us,drop){ const all=units(), ids=us.map(u=>u.id); let cur=c
   setSel(cur); }
 // alone / with a minyan: Kaddish, Barchu, Kedusha, the Torah reading
 function minyanSeg(par,after){ const sg=document.createElement('div'); sg.className='rt-seg'; [[false,'ביחידות','בלי קדיש, ברכו וקדושה'],[true,'במניין','עם קדיש, ברכו, קדושה וקריאת התורה']].forEach(([v,t,x])=>{ const b=document.createElement('button'); b.type='button'; const on=isMinyan()===v; b.className=on?'on':''; b.setAttribute('aria-pressed',String(on)); b.innerHTML='<b>'+t+'</b><small>'+x+'</small>'; b.onclick=()=>{ setMinyanPref(v); dirty(); renderView(); after&&after(); }; sg.appendChild(b); }); par.appendChild(sg); }
+// words left in Shacharit in one of its two wordings, whichever is chosen now
+function shacharitWords(m){ const was=tflShacharitMode(); tflSetShacharitMode(m); try{ const wd=tflDate('shacharit').getDay(); return tpToday().filter(p=>tpKind(p[0])==='shacharit').reduce((a,p)=>a+tpW(p[0])*(1-tpFrac('tp:'+p[0]+':'+wd)),0); } finally{ tflSetShacharitMode(was); } }
 function setShacharitMode(m){ tflSetShacharitMode(m); dirty(); renderView(); }
 function openPicker(focus){ closeSheet(); const sh=document.createElement('div'); sh.className='shade'; sh.id='shade'; sh.onclick=closeSheet;
   const d=document.createElement('div'); d.className='sheet rt-pick'; d.id='sheet'; d.setAttribute('role','dialog'); d.setAttribute('aria-label','הוספה למסלול');
@@ -893,13 +895,15 @@ function drawPicker(d,focus){ const body=d.querySelector('.rt-body'), top=body.s
   const det=(par,k,t)=>{ const x=document.createElement('details'); x.dataset.k=k; x.open=wasOpen.has(k); x.innerHTML='<summary>'+esc(t)+'</summary>'; par.appendChild(x); return x; };
   // prayer
   sec('תפילה'); minyanSeg(body,()=>drawPicker(d));
-  // after midday Shacharit has two wordings; the choice also decides which parts can be added one by one
-  const late=tflCtx('shacharit'); if(late.afterChatzot){ const n=document.createElement('div'); n.className='rt-hint'; n.textContent='עכשיו אחרי חצות. איזו שחרית להוסיף?'; const sg=document.createElement('div'); sg.className='rt-seg';
-    [['full','שחרית מלאה','כל התפילה, כולל ברוך שאמר ושמונה עשרה'],['late','נוסח אחרי חצות','בלי הברכות ובלי שמונה עשרה']].forEach(([m,t,x])=>{ const b=document.createElement('button'); b.type='button'; const on=(m==='late')===late.lateShacharit; b.className=on?'on':''; b.setAttribute('aria-pressed',String(on)); b.innerHTML='<b>'+t+'</b><small>'+x+'</small>'; b.onclick=()=>{ setShacharitMode(m); drawPicker(d); }; sg.appendChild(b); });
-    body.append(n,sg); }
   const pc=chips(body), whole=k=>un.find(u=>u.id.startsWith('tfl:'+k+':')), piece=k=>un.find(u=>u.id.startsWith('tp:'+k+':')), korb=un.find(u=>u.korb)||Object.assign(KORB(),korbSaid()?{f:1}:{});
   const addP=(t,u)=>{ if(u) chip(pc,t,[u]); };
-  addP(late.afterChatzot?(late.lateShacharit?'שחרית – אחרי חצות':'שחרית מלאה'):'שחרית',whole('shacharit')); addP('תפילין דרבינו תם',piece('s_rt')); addP('קרבנות למנחה',korb); addP('מנחה',whole('mincha')); addP('ערבית',whole('maariv')); addP('קריאת שמע שעל המיטה',whole('shema'));
+  // the whole Shacharit can be added all day; after midday its shorter wording is offered beside it
+  const sc=tflCtx('shacharit'), sh=whole('shacharit');
+  if(!sc.afterChatzot) addP('שחרית',sh);
+  else if(sh) [['full','שחרית מלאה'],['late','שחרית – נוסח אחרי חצות']].forEach(([m,t])=>{ const mine=(m==='late')===sc.lateShacharit, b=chip(pc,t,[sh]), inRoute=num.has(sh.id);
+    if(!mine){ b.disabled=false; b.classList.remove('on'); b.setAttribute('aria-pressed','false'); b.innerHTML=esc(t)+'<small>כ־'+tmTxt(shacharitWords(m))+'</small>'; }
+    b.onclick=()=>{ if(mine&&inRoute){ toggleRoute([sh]); tflSetShacharitMode('full'); } else { tflSetShacharitMode(m); if(!inRoute) toggleRoute([sh]); } dirty(); renderView(); drawPicker(d); }; });
+ addP('תפילין דרבינו תם',piece('s_rt')); addP('קרבנות למנחה',korb); addP('מנחה',whole('mincha')); addP('ערבית',whole('maariv')); addP('קריאת שמע שעל המיטה',whole('shema'));
   if(H.prayPick!==0){ const x=chips(det(body,'pieces','חלקים מתוך התפילה')); un.filter(u=>u.piece&&!/^tp:(s_rt|m_korb):/.test(u.id)).forEach(u=>chip(x,u.name,[u])); }
   // daily subjects: today / make-ups / chosen days
   sec('לימוד'); const G=new Map();

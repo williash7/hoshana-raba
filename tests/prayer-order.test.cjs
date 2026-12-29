@@ -29,6 +29,11 @@ assert.equal(api.tflCtx('shacharit', new Date(2026, 11, 28, 9)).minyan, false);
 assert.equal(api.tpToday(new Date(2026, 11, 28, 9)).some(p => p[0] === 's_torah'), false);
 memory.set('minyan-v1', 'true');
 assert.equal(api.tpToday(new Date(2026, 11, 28, 9)).some(p => p[0] === 's_torah'), true);
+{ // only the form that is read, not the written-form note
+  const c = api.tflCtx('shacharit', new Date(2026, 11, 28, 9));
+  assert.equal(api.tflFilter('Morning Prayer', ["בְּכָל צָרָתָם לוֹ לא כ' צָר, וּמַלְאַךְ"], c)[0], 'בְּכָל צָרָתָם לוֹ צָר, וּמַלְאַךְ');
+  assert.equal(api.tflFilter('Bedtime Shema', ['מְחֵה פְשָׁעָי׃ הרבה [הֶרֶב] כַּבְּסֵנִי'], c)[0], 'מְחֵה פְשָׁעָי׃ הֶרֶב כַּבְּסֵנִי');
+}
 { // Kaddish and Barchu are recognised whatever the order of the vowel marks, also inside <b>
   const c = api.tflCtx('shacharit', new Date(2026, 11, 28, 9));
   const out = Array.from(api.tflFilter('Pesukei Dezimra', ['טקסט', '<b>יִתְגַּדַּֽל</b> וְיִתְקַדַּשׁ שְׁמֵהּ רַבָּא', '<small>חזן</small> <b>בָּרְכוּ</b> אֶת־יְיָ הַמְבֹרָךְ:', '<small>קהל וחזן</small> בָּרוּךְ יְיָ הַמְבֹרָךְ לְעוֹלָם וָעֶד:'], c));
@@ -55,6 +60,10 @@ assert.equal(regularRoshChodesh.chan, 0);
 assert.equal(regularRoshChodesh.hallel, 'half');
 
 const beforeChatzot = api.tflCtx('shacharit', new Date(2027, 1, 9, 9));
+// after midday the full prayer stays the default; the shorter wording is a choice
+assert.equal(api.tflCtx('shacharit', new Date(2027, 1, 9, 15)).lateShacharit, false);
+api.tflSetShacharitMode('late', new Date(2027, 1, 9, 15));
+assert.equal(api.tflCtx('shacharit', new Date(2027, 1, 10, 15)).lateShacharit, false);
 const afterChatzot = api.tflCtx('shacharit', new Date(2027, 1, 9, 15));
 assert.equal(beforeChatzot.lateShacharit, false);
 assert.equal(afterChatzot.lateShacharit, true);
@@ -104,6 +113,7 @@ assert.deepEqual(Array.from(api.tflSelectTorah({he:['<b>פרשת לך לך</b>',
 const tishaTorah = Array.from(api.tflTorahSpecs({torah:true,lateShacharit:false,tishaBav:true}));
 assert.equal(tishaTorah[0].kind, 'tanakh');
 assert.equal(tishaTorah[0].ref, 'Deuteronomy 4:25-40');
+api.tflSetShacharitMode('late', new Date(2026, 11, 20, 15));
 const lateFast = api.tflCtx('shacharit', new Date(2026, 11, 20, 15));
 assert.equal(api.tflSelichotRef(lateFast), null);
 assert.equal(api.tflSections('shacharit', lateFast).includes('Fast Day Selichot'), false);

@@ -448,7 +448,7 @@ function isMinyan(){ return lsGet('minyan-v1',false)===true; }
 function setMinyanPref(v){ lsSet('minyan-v1',!!v); }
 const wcMin=k=>k+(isMinyan()?':m':'');
 const SHACHARIT_MODE_KEY='shacharit-after-chatzot-v1';
-function tflShacharitMode(now){ const d=tflDate('shacharit',now), x=lsGet(SHACHARIT_MODE_KEY,{}); return x.day===isoDate(d)&&x.mode==='full'?'full':'late'; }
+function tflShacharitMode(now){ const d=tflDate('shacharit',now), x=lsGet(SHACHARIT_MODE_KEY,{}); return x.day===isoDate(d)&&x.mode==='late'?'late':'full'; }   // the full prayer all day; the after-midday wording only when chosen, for that day
 function tflSetShacharitMode(mode,now){ const d=tflDate('shacharit',now); lsSet(SHACHARIT_MODE_KEY,{day:isoDate(d),mode:mode==='full'?'full':'late'}); }
 function isFast(d){ const x=hInfo(d), wd=x.wd; const leap=hebOf(addDays(d,0)).men.startsWith('Adar ');
   if(x.m===1&&((x.d===3&&wd!==6)||(x.d===4&&wd===0))) return 'גדליה';
@@ -632,7 +632,9 @@ const isKadStart=s=>/^יתגדל ויתקדש/.test(tflPlain(s)), isKadPart=s=>/
 const isBarchu=s=>/^(חזן:? ברכו את יי|קהל וחזן:? ברוך יי המברך)/.test(tflPlain(s));
 const isKadNote=s=>{ const p=String(s).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim(); return /קדיש/.test(p)&&p.length<70&&!/[\u05B0-\u05BC]/.test(p); };
 const tflWordRe=m=>new RegExp(m.split('').map(ch=>ch===' '?'(?:<[^>]+>|[\\s\\u05BE])+':ch+'[\\u0591-\\u05C7]*(?:<[^>]+>)*').join(''));
-function tflFilter(sec,segs,c,pieceKey){ const out=[]; let mode=null, songStarted=!(sec==='Song of the Day'&&c.rc), latePzd=null;
+// the source prints the written form (ktiv) beside the one that is read: "לוֹ לא כ' צָר", "הרבה [הֶרֶב]" – a prayer shows only what is said
+const tflReadForm=s=>String(s).replace(/\s+[א-ת]+\s+כ['׳](?=[\s,.:])/g,'').replace(/(^|\s)[א-ת]+\s*\[([^\[\]<>]*[\u05B0-\u05BC][^\[\]<>]*)\]/g,'$1$2');
+function tflFilter(sec,segs,c,pieceKey){ segs=segs.map(tflReadForm); const out=[]; let mode=null, songStarted=!(sec==='Song of the Day'&&c.rc), latePzd=null;
   let lateShema=c.lateShacharit&&sec==='Blessings of the Shema'&&!pieceKey?'before':null;
   const modeApplies=()=>sec!=='Song of the Day'||(mode&&mode.startsWith('day:')&&+mode.slice(4)===c.wd)||(mode==='rc'&&c.rc)||(mode==='elul'&&c.elulHR);
   const tz=s=>'<div class="tfl-tzibbur">'+tflInline(s,c)+'</div>';
