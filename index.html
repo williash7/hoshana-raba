@@ -442,7 +442,7 @@ nav.tabs a.on{color:#2f78d0;background:#e8eff9}
   <a href="#pray" data-v="pray"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 18.5h18M6 18.5a6 6 0 0 1 12 0M12 4v3M4.9 8.9l2 2M19.1 8.9l-2 2"/></svg>תפילה</a>
   <a href="#progress" data-v="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/></svg>התקדמות</a>
 </nav>
-<script src="common.js?v=plan10"></script>
+<script src="common.js?v=plan11"></script>
 <script src="rambam-sync.js?v=1"></script>
 <script>
 RambamSync.followPairLink();
@@ -857,7 +857,7 @@ function stepMenu(steps,i,L){ const st=steps[i], us=st.rows.map(r=>r.u), u=us[0]
     i<steps.length-1?['▼ לאחר בשלב',()=>swap(i,i+1)]:null,
     i>1?['⤒ להתחלה',()=>{ setSel(ids.concat(flat(steps.filter(x=>x!==st)))); renderView(); }]:null,
     i<steps.length-2?['⤓ לסוף',()=>{ setSel(flat(steps.filter(x=>x!==st)).concat(ids)); renderView(); }]:null,
-    /^tfl:shacharit:/.test(u.id)&&tflCtx('shacharit').afterChatzot?(l=>['⇄ לעבור ל'+(l?'שחרית מלאה':'נוסח אחרי חצות'),()=>{ setShacharitMode(l?'full':'late'); toast(l?'שחרית מלאה ✓':'נוסח אחרי חצות ✓'); }])(tflCtx('shacharit').lateShacharit):null,
+    /^tfl:shacharit:/.test(u.id)&&shacharitPref()==='both'&&tflCtx('shacharit').afterChatzot?(l=>['⇄ לעבור ל'+(l?'שחרית מלאה':'נוסח אחרי חצות'),()=>{ setShacharitMode(l?'full':'late'); toast(l?'שחרית מלאה ✓':'נוסח אחרי חצות ✓'); }])(tflCtx('shacharit').lateShacharit):null,
     isMakeupUnit(u)?['☰ לבחור אילו ימים להשלים',()=>openPicker(makeupTrack(u))]:null,
     [(isPrayer(u)?'✓ כבר אמרתי':'✓ כבר למדתי')+(us.length>1?' את הכול':'')+' – לסמן',()=>{ if(us.length>1&&!confirm('לסמן '+us.length+' קטעים כנלמדו?')) return; us.forEach(markDone); }],
     us.length===1&&u.f>0&&!u.korb?['↺ להתחיל מההתחלה',()=>{ if(confirm('לאפס את ההתקדמות ב'+u.name+'?')){ resetLesson(u.id); dirty(); renderView(); } }]:null,
@@ -899,7 +899,7 @@ function drawPicker(d,focus){ const body=d.querySelector('.rt-body'), top=body.s
   const addP=(t,u)=>{ if(u) chip(pc,t,[u]); };
   // the whole Shacharit can be added all day; after midday its shorter wording is offered beside it
   const sc=tflCtx('shacharit'), sh=whole('shacharit');
-  if(!sc.afterChatzot) addP('שחרית',sh);
+  if(!sc.afterChatzot||shacharitPref()==='full') addP('שחרית',sh); else if(shacharitPref()==='late') addP('שחרית – נוסח אחרי חצות',sh);
   else if(sh) [['full','שחרית מלאה'],['late','שחרית – נוסח אחרי חצות']].forEach(([m,t])=>{ const mine=(m==='late')===sc.lateShacharit, b=chip(pc,t,[sh]), inRoute=num.has(sh.id);
     if(!mine){ b.disabled=false; b.classList.remove('on'); b.setAttribute('aria-pressed','false'); b.innerHTML=esc(t)+'<small>כ־'+tmTxt(shacharitWords(m))+'</small>'; }
     b.onclick=()=>{ if(mine&&inRoute){ toggleRoute([sh]); tflSetShacharitMode('full'); } else { tflSetShacharitMode(m); if(!inRoute) toggleRoute([sh]); } dirty(); renderView(); drawPicker(d); }; });
@@ -1114,7 +1114,7 @@ function renderPray(){ const box=$('v-pray'); box.innerHTML=''; const ck=curKind
     d.innerHTML='<h2>'+TFLNAME[k]+(k===ck?' <small style="font-family:var(--ui);font-size:.85rem;color:var(--gold)">· עכשיו</small>':'')+(modeTag?' <small style="font-family:var(--ui);font-size:.85rem;color:var(--gold)">· '+modeTag+'</small>':'')+'</h2><div class="what">'+desc+(f>=1?' · <span class="ok-t">✓ נאמרה</span>':f>0?' · '+Math.round(f*100)+'%':'')+'</div><div class="btns"></div>';
     const bt=d.querySelector('.btns'), openPrayer=mode=>{ if(mode) tflSetShacharitMode(mode); location.href=READER()+'?u='+expandIds([id]).join(',')+'&min=30&free=1'; };
     const a=document.createElement('a'); a.className='b main'; a.href=READER()+'?u='+id+'&min=30&free=1'; a.onclick=e=>{ e.preventDefault(); openPrayer(after?(late?'late':'full'):null); }; a.textContent=(f>0&&f<1?'המשך – ':'')+(late?'נוסח אחרי חצות':after?'שחרית מלאה':'כולה')+' ▶'; bt.appendChild(a);
-    if(after){ const alt=document.createElement('button'); alt.type='button'; alt.className='b'; alt.textContent=late?'שחרית מלאה ▶':'נוסח אחרי חצות ▶'; alt.onclick=()=>openPrayer(late?'full':'late'); bt.appendChild(alt); }
+    if(after&&shacharitPref()==='both'){ const alt=document.createElement('button'); alt.type='button'; alt.className='b'; alt.textContent=late?'שחרית מלאה ▶':'נוסח אחרי חצות ▶'; alt.onclick=()=>openPrayer(late?'full':'late'); bt.appendChild(alt); }
     const tog=document.createElement('button'); tog.type='button'; tog.className='b sm'+(f>=1?' ghost':''); tog.textContent=f>=1?'↺ סמן כלא נאמרה':'✓ סמן כנאמרה'; tog.onclick=()=>{ const done=f<1; tflSetDone(k,done); dirty(); renderView(); toast(TFLNAME[k]+' סומנה '+(done?'כנאמרה':'כלא נאמרה')); }; bt.appendChild(tog);
     if(k==='mincha'&&H.on.korbanot!==0){ const kb=document.createElement('a'); kb.className='b'; kb.href=READER()+'?u=korb&min=15&free=1'; kb.textContent=korbSaid()?'קרבנות ✓':'קרבנות ▶'; bt.appendChild(kb); }
     const pk=pieces.filter(p=>tpKind(p[0])===k);
@@ -1439,6 +1439,7 @@ function renderSettings(){ const box=$('v-settings'); box.innerHTML='';
   switchPane('reading');
   const g3=G('לימוד ותפילה');
   segRow(g3,'לומד מתוך',[['screen','המסך'],['print','החוברת המודפסת']],P.mode,v=>{ P.mode=v; savePlan(); },'בחוברת המודפסת – האפליקציה רק מודדת זמן');
+  segRow(g3,'שחרית אחרי חצות',[['full','מלאה'],['late','נוסח אחרי חצות'],['both','שתיהן']],shacharitPref(),setShacharitPref,'איזו שחרית תופיע במסלול האישי ובמסך התפילה. לפני חצות תמיד מלאה');
   segRow(g3,'קרבנות למנחה',[['start','לפני הלימוד'],['end','בסוף']],P.korbPos,v=>{ P.korbPos=v; savePlan(); });
   segRow(g3,'מנהג המקום',[[0,'ארץ ישראל'],[1,'חוץ לארץ']],H.diaspora?1:0,v=>{ H.diaspora=+v; save(); });
   { const r=document.createElement('label'); r.className='sr'; r.innerHTML='<span>להציג תפילות ב„להוסיף לתוכנית”<small>שחרית, מנחה, שמע וקטעיהם</small></span><input type="checkbox"'+(H.prayPick!==0?' checked':'')+'>'; r.querySelector('input').onchange=e=>{ H.prayPick=e.target.checked?1:0; save(); }; g3.appendChild(r); }

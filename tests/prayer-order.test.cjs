@@ -125,6 +125,14 @@ for (const kept of ['s_shemaB', 's_emet', 's_amida', 's_tach']) assert.equal(ful
 assert.equal(fullLateKeys.includes('s_torah'), false);
 api.tflSetShacharitMode('late', new Date(2027, 1, 9, 15));
 
+// the setting decides by itself, on any day and whatever was chosen that day
+memory.set('shacharit-after-chatzot-pref-v1', '"full"');
+assert.equal(api.tflCtx('shacharit', new Date(2027, 1, 9, 15)).lateShacharit, false);
+memory.set('shacharit-after-chatzot-pref-v1', '"late"');
+assert.equal(api.tflCtx('shacharit', new Date(2027, 1, 10, 15)).lateShacharit, true);
+assert.equal(api.tflCtx('shacharit', new Date(2027, 1, 10, 9)).lateShacharit, false);
+memory.delete('shacharit-after-chatzot-pref-v1');
+
 const lateKeys = Array.from(api.tpToday(new Date(2027, 1, 9, 15)), p => p[0]);
 for (const skipped of ['s_shemaB', 's_emet', 's_amida', 's_tach', 's_torah']) assert.equal(lateKeys.includes(skipped), false, skipped);
 for (const kept of ['s_pzd', 's_shema', 's_vehaya', 's_vayomer', 's_ashrei']) assert.equal(lateKeys.includes(kept), true, kept);

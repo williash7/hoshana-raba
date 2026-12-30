@@ -448,7 +448,10 @@ function isMinyan(){ return lsGet('minyan-v1',false)===true; }
 function setMinyanPref(v){ lsSet('minyan-v1',!!v); }
 const wcMin=k=>k+(isMinyan()?':m':'');
 const SHACHARIT_MODE_KEY='shacharit-after-chatzot-v1';
-function tflShacharitMode(now){ const d=tflDate('shacharit',now), x=lsGet(SHACHARIT_MODE_KEY,{}); return x.day===isoDate(d)&&x.mode==='late'?'late':'full'; }   // the full prayer all day; the after-midday wording only when chosen, for that day
+// setting: which Shacharit is offered after midday – 'full', 'late', or 'both' (chosen each day)
+function shacharitPref(){ const v=lsGet('shacharit-after-chatzot-pref-v1','both'); return v==='full'||v==='late'?v:'both'; }
+function setShacharitPref(v){ lsSet('shacharit-after-chatzot-pref-v1',v); }
+function tflShacharitMode(now){ const pref=shacharitPref(); if(pref!=='both') return pref; const d=tflDate('shacharit',now), x=lsGet(SHACHARIT_MODE_KEY,{}); return x.day===isoDate(d)&&x.mode==='late'?'late':'full'; }   // the full prayer all day; the after-midday wording only when chosen, for that day
 function tflSetShacharitMode(mode,now){ const d=tflDate('shacharit',now); lsSet(SHACHARIT_MODE_KEY,{day:isoDate(d),mode:mode==='full'?'full':'late'}); }
 function isFast(d){ const x=hInfo(d), wd=x.wd; const leap=hebOf(addDays(d,0)).men.startsWith('Adar ');
   if(x.m===1&&((x.d===3&&wd!==6)||(x.d===4&&wd===0))) return 'גדליה';
