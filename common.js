@@ -24,11 +24,14 @@ function noonMs(now){ const [lon]=myLoc(), y=now.getFullYear(), m=now.getMonth()
   const t0=Date.UTC(y,m,d), doy=Math.round((t0-Date.UTC(y,0,1))/864e5)+1, g=2*Math.PI/365*(doy-1);
   const eq=229.18*(0.000075+0.001868*Math.cos(g)-0.032077*Math.sin(g)-0.014615*Math.cos(2*g)-0.040849*Math.sin(2*g));
   return t0+(720-4*lon-eq)*6e4; }
-function hebOf(date){ const d=new Date(date); d.setHours(12,0,0,0);
-  const p=new Intl.DateTimeFormat('en-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric'}).formatToParts(d);
-  const day=+p.find(x=>x.type==='day').value, year=+p.find(x=>x.type==='year').value, men=p.find(x=>x.type==='month').value;
-  const month=new Intl.DateTimeFormat('he-u-ca-hebrew',{month:'long'}).format(d).replace(/^ב/,'');
-  return {day,year,men,month,label:gq(day)+' '+month}; }
+// one screen asks for the same few dates thousands of times, and Intl is slow and heavy: format each date once
+const HEB_FMT={en:new Intl.DateTimeFormat('en-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric'}),he:new Intl.DateTimeFormat('he-u-ca-hebrew',{month:'long'})}, HEB_CACHE=new Map();
+function hebOf(date){ const d=new Date(date); d.setHours(12,0,0,0); const key=d.getTime(); let r=HEB_CACHE.get(key);
+  if(!r){ const p=HEB_FMT.en.formatToParts(d);
+    const day=+p.find(x=>x.type==='day').value, year=+p.find(x=>x.type==='year').value, men=p.find(x=>x.type==='month').value;
+    const month=HEB_FMT.he.format(d).replace(/^ב/,'');
+    r={day,year,men,month,label:gq(day)+' '+month}; if(HEB_CACHE.size>2000) HEB_CACHE.clear(); HEB_CACHE.set(key,r); }
+  return Object.assign({},r); }
 const WEEKDAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
 const ALIYAH=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שביעי'];
 

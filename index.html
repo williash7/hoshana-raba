@@ -442,7 +442,7 @@ nav.tabs a.on{color:#2f78d0;background:#e8eff9}
   <a href="#pray" data-v="pray"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 18.5h18M6 18.5a6 6 0 0 1 12 0M12 4v3M4.9 8.9l2 2M19.1 8.9l-2 2"/></svg>תפילה</a>
   <a href="#progress" data-v="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/></svg>התקדמות</a>
 </nav>
-<script src="common.js?v=plan11"></script>
+<script src="common.js?v=plan12"></script>
 <script src="rambam-sync.js?v=1"></script>
 <script>
 RambamSync.followPairLink();
@@ -849,6 +849,8 @@ function renderPlan(){
   const more=document.createElement('details'); more.className='plan-catalog'; more.innerHTML='<summary class="rt-chip" style="margin-top:1rem;list-style:none">רשימה מפורטת וביטול סימונים</summary>'; keepOpen('rt:all',more); renderAdd(more,L); page.appendChild(more);
   renderBottom(L);
 }
+// parts of Shacharit that people say at another time
+const MOVABLE=[['s_rt','תפילין דרבינו תם'],['s_zchirot','שש זכירות']];
 function stepMenu(steps,i,L){ const st=steps[i], us=st.rows.map(r=>r.u), u=us[0], ids=us.map(x=>x.id), flat=a=>a.flatMap(s=>s.rows.map(r=>r.u.id));
   const swap=(a,b)=>{ const x=steps.slice(); [x[a],x[b]]=[x[b],x[a]]; setSel(flat(x)); renderView(); };
   sheet(stepName(st),[
@@ -858,6 +860,9 @@ function stepMenu(steps,i,L){ const st=steps[i], us=st.rows.map(r=>r.u), u=us[0]
     i>1?['⤒ להתחלה',()=>{ setSel(ids.concat(flat(steps.filter(x=>x!==st)))); renderView(); }]:null,
     i<steps.length-2?['⤓ לסוף',()=>{ setSel(flat(steps.filter(x=>x!==st)).concat(ids)); renderView(); }]:null,
     /^tfl:shacharit:/.test(u.id)&&shacharitPref()==='both'&&tflCtx('shacharit').afterChatzot?(l=>['⇄ לעבור ל'+(l?'שחרית מלאה':'נוסח אחרי חצות'),()=>{ setShacharitMode(l?'full':'late'); toast(l?'שחרית מלאה ✓':'נוסח אחרי חצות ✓'); }])(tflCtx('shacharit').lateShacharit):null,
+    ...(/^tfl:shacharit:/.test(u.id)?MOVABLE.map(([k,t])=>{ const x=units().find(y=>y.id.startsWith('tp:'+k+':')); if(!x||x.f>=1||curSel(units()).includes(x.id)) return null;
+      return ['↗ להוציא את '+t+' לשלב נפרד',()=>{ const a=flat(steps); a.splice(a.indexOf(u.id)+1,0,x.id); setSel(a); renderView(); toast(t+' – שלב נפרד. אפשר לגרור למקום אחר'); }]; }):[]),
+    MOVABLE.some(([k])=>u.id.startsWith('tp:'+k+':'))&&steps.some(x=>/^tfl:shacharit:/.test(x.k))?['↙ להחזיר לתוך שחרית',()=>{ setSel(curSel(units()).filter(x=>!ids.includes(x))); renderView(); }]:null,
     isMakeupUnit(u)?['☰ לבחור אילו ימים להשלים',()=>openPicker(makeupTrack(u))]:null,
     [(isPrayer(u)?'✓ כבר אמרתי':'✓ כבר למדתי')+(us.length>1?' את הכול':'')+' – לסמן',()=>{ if(us.length>1&&!confirm('לסמן '+us.length+' קטעים כנלמדו?')) return; us.forEach(markDone); }],
     us.length===1&&u.f>0&&!u.korb?['↺ להתחיל מההתחלה',()=>{ if(confirm('לאפס את ההתקדמות ב'+u.name+'?')){ resetLesson(u.id); dirty(); renderView(); } }]:null,
@@ -903,8 +908,10 @@ function drawPicker(d,focus){ const body=d.querySelector('.rt-body'), top=body.s
   else if(sh) [['full','שחרית מלאה'],['late','שחרית – נוסח אחרי חצות']].forEach(([m,t])=>{ const mine=(m==='late')===sc.lateShacharit, b=chip(pc,t,[sh]), inRoute=num.has(sh.id);
     if(!mine){ b.disabled=false; b.classList.remove('on'); b.setAttribute('aria-pressed','false'); b.innerHTML=esc(t)+'<small>כ־'+tmTxt(shacharitWords(m))+'</small>'; }
     b.onclick=()=>{ if(mine&&inRoute){ toggleRoute([sh]); tflSetShacharitMode('full'); } else { tflSetShacharitMode(m); if(!inRoute) toggleRoute([sh]); } dirty(); renderView(); drawPicker(d); }; });
- addP('תפילין דרבינו תם',piece('s_rt')); addP('קרבנות למנחה',korb); addP('מנחה',whole('mincha')); addP('ערבית',whole('maariv')); addP('קריאת שמע שעל המיטה',whole('shema'));
-  if(H.prayPick!==0){ const x=chips(det(body,'pieces','חלקים מתוך התפילה')); un.filter(u=>u.piece&&!/^tp:(s_rt|m_korb):/.test(u.id)).forEach(u=>chip(x,u.name,[u])); }
+  // these two can always stand anywhere in the route; until then they are part of Shacharit
+  MOVABLE.forEach(([k,t])=>{ const u=piece(k); if(!u) return; const b=chip(pc,t,[u]); if(sh&&num.has(sh.id)&&!num.has(u.id)&&u.f<1) b.querySelector('small').textContent='עכשיו בתוך שחרית'; });
+  addP('קרבנות למנחה',korb); addP('מנחה',whole('mincha')); addP('ערבית',whole('maariv')); addP('קריאת שמע שעל המיטה',whole('shema'));
+  if(H.prayPick!==0){ const x=chips(det(body,'pieces','חלקים מתוך התפילה')); un.filter(u=>u.piece&&!/^tp:(s_rt|s_zchirot|m_korb):/.test(u.id)).forEach(u=>chip(x,u.name,[u])); }
   // daily subjects: today / make-ups / chosen days
   sec('לימוד'); const G=new Map();
   un.filter(u=>!isPrayer(u)&&!u.sec&&u.g<=2&&(u.g!==1||inStudyTracking(u,state)||num.has(u.id))).concat(all.filter(u=>u.g===1&&num.has(u.id)&&!un.some(y=>y.id===u.id))).forEach(u=>{ const k=makeupTrack(u); if(!G.has(k)) G.set(k,{now:[],mk:[]}); G.get(k)[isMakeupUnit(u)?'mk':'now'].push(u); });
