@@ -453,8 +453,8 @@ const wcMin=k=>k+(isMinyan()?':m':'');
 const SHACHARIT_MODE_KEY='shacharit-after-chatzot-v1';
 // setting: which Shacharit is offered after midday – 'full', 'late', or 'both' (chosen each day)
 function shacharitPref(){ const v=lsGet('shacharit-after-chatzot-pref-v1','both'); return v==='full'||v==='late'?v:'both'; }
-function setShacharitPref(v){ lsSet('shacharit-after-chatzot-pref-v1',v); }
-function tflShacharitMode(now){ const pref=shacharitPref(); if(pref!=='both') return pref; const d=tflDate('shacharit',now), x=lsGet(SHACHARIT_MODE_KEY,{}); return x.day===isoDate(d)&&x.mode==='late'?'late':'full'; }   // the full prayer all day; the after-midday wording only when chosen, for that day
+function setShacharitPref(v){ lsSet('shacharit-after-chatzot-pref-v1',v); lsSet(SHACHARIT_MODE_KEY,{}); }
+function tflShacharitMode(now){ const d=tflDate('shacharit',now), x=lsGet(SHACHARIT_MODE_KEY,{}); if(x.day===isoDate(d)&&x.mode) return x.mode==='late'?'late':'full'; return shacharitPref()==='late'?'late':'full'; }   // a choice made today wins, then the setting; the full prayer unless chosen otherwise
 function tflSetShacharitMode(mode,now){ const d=tflDate('shacharit',now); lsSet(SHACHARIT_MODE_KEY,{day:isoDate(d),mode:mode==='full'?'full':'late'}); }
 function isFast(d){ const x=hInfo(d), wd=x.wd; const leap=hebOf(addDays(d,0)).men.startsWith('Adar ');
   if(x.m===1&&((x.d===3&&wd!==6)||(x.d===4&&wd===0))) return 'גדליה';
@@ -829,6 +829,11 @@ function tpName(p,now){ if(p&&p[0]==='s_ashrei'&&!tflCtx('shacharit',now).rc) re
 // one prayer, many places: the whole prayer, its pieces, and (for Mincha) the Korbanos card are kept in step
 function tflWholeId(kind){ return 'tfl:'+kind+':'+tflDate(kind).getDay(); }
 function tflPieceIds(kind){ const pre=kind[0]==='s'&&kind==='shacharit'?'s_':kind==='mincha'?'m_':null; if(!pre) return []; return tpToday().filter(p=>p[0].startsWith(pre)).map(p=>'tp:'+p[0]+':'+tflDate(kind).getDay()); }
+// the order of the pieces as changed in the middle of the reading – kept for that day
+const SESS_ORDER_KEY='session-order-v1';
+function sessOrder(){ const o=lsGet(SESS_ORDER_KEY,null); return o&&o.day===isoDate(new Date())&&Array.isArray(o.ids)?o.ids:[]; }
+// put the ids that have a place in "order" in that order, each in a slot one of them had; the others stay where they are
+function inOrder(ids,order,base){ const bs=base||(x=>x.split('~')[0]), at=x=>order.indexOf(bs(x)), known=ids.filter(x=>at(x)>=0).sort((a,b)=>at(a)-at(b)); let k=0; return ids.map(x=>at(x)>=0?known[k++]:x); }
 // how much was said, less the paragraphs marked as not said yet
 const saidFrac=(id,f=wkFrac(id))=>studyFractionWithoutGaps(f,studyGaps(id));
 const korbFrac=()=>saidFrac('korb',getProgress('korbanot',isoDate(new Date())));   // today's Korbanos

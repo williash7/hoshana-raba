@@ -20,7 +20,7 @@ context.window = context;
 vm.createContext(context);
 const source = fs.readFileSync(path.join(__dirname, '..', 'common.js'), 'utf8');
 vm.runInContext(source + `
-  globalThis.prayerTest = {tflCtx, tflSections, tflFilter, tpToday, tflPieceSegments, tflPlain, tflPublicLabel, tflInline, tflAddNameVerses, tflKindDone, tflSetDone, tflSelichotRef, tflSelichotSegments, tflFastAvinu, tflShacharitMode, tflSetShacharitMode, tflTorahSpecs, tflSelectTorah, tflInsertTorah, tflPlaceKaddish};
+  globalThis.prayerTest = {setShacharitPref, inOrder, tflCtx, tflSections, tflFilter, tpToday, tflPieceSegments, tflPlain, tflPublicLabel, tflInline, tflAddNameVerses, tflKindDone, tflSetDone, tflSelichotRef, tflSelichotSegments, tflFastAvinu, tflShacharitMode, tflSetShacharitMode, tflTorahSpecs, tflSelectTorah, tflInsertTorah, tflPlaceKaddish};
 `, context);
 const api = context.prayerTest;
 
@@ -125,13 +125,19 @@ for (const kept of ['s_shemaB', 's_emet', 's_amida', 's_tach']) assert.equal(ful
 assert.equal(fullLateKeys.includes('s_torah'), false);
 api.tflSetShacharitMode('late', new Date(2027, 1, 9, 15));
 
-// the setting decides by itself, on any day and whatever was chosen that day
-memory.set('shacharit-after-chatzot-pref-v1', '"full"');
+// choosing in the settings replaces the choice made that day; a later choice for the day wins over the setting
+api.setShacharitPref('full');
 assert.equal(api.tflCtx('shacharit', new Date(2027, 1, 9, 15)).lateShacharit, false);
-memory.set('shacharit-after-chatzot-pref-v1', '"late"');
+api.tflSetShacharitMode('late', new Date(2027, 1, 9, 15));
+assert.equal(api.tflCtx('shacharit', new Date(2027, 1, 9, 15)).lateShacharit, true);
+assert.equal(api.tflCtx('shacharit', new Date(2027, 1, 10, 15)).lateShacharit, false);
+api.setShacharitPref('late');
 assert.equal(api.tflCtx('shacharit', new Date(2027, 1, 10, 15)).lateShacharit, true);
 assert.equal(api.tflCtx('shacharit', new Date(2027, 1, 10, 9)).lateShacharit, false);
 memory.delete('shacharit-after-chatzot-pref-v1');
+api.tflSetShacharitMode('late', new Date(2027, 1, 9, 15));
+// an order changed while reading: only the pieces it knows move, each into a slot one of them had
+assert.deepEqual(Array.from(api.inOrder(['a','x','b~e0.5','c'], ['c','a','b'])), ['c','x','a','b~e0.5']);
 
 const lateKeys = Array.from(api.tpToday(new Date(2027, 1, 9, 15)), p => p[0]);
 for (const skipped of ['s_shemaB', 's_emet', 's_amida', 's_tach', 's_torah']) assert.equal(lateKeys.includes(skipped), false, skipped);
