@@ -218,10 +218,11 @@ function unitFrac(id,gaps){ let f=wkFrac(id); try{ const [b,w]=splitWk(id), a=b.
     else if(b==='korb'&&w===wkId()) g=getProgress('korbanot',isoDate(new Date()));
     if(g>f+0.004){ wkSet(id,g); f=g; } }catch(e){} return studyFractionWithoutGaps(Math.min(1,f||0),studyGaps(id,gaps)); }
 
-/* personal Tehillim chapters (set in the Tehillim screen): [{name,k,pos:'before'|'after'}] for the current Hebrew date */
-function personalKapitels(){ const D=lsGet('tehillim-daily-v1',{}); let L=D.list;
+/* personal Tehillim chapters (set in the Tehillim screen): [{name,k,pos:'before'|'after'}] for the current Hebrew date, or for the day of the month asked */
+function personalDate(hd){ const c=tehFor(new Date()); return hd!=null&&+hd===c.day?c.date:null; }   // after sunset the lessons of the day that has passed are still in the route
+function personalKapitels(hd){ const D=lsGet('tehillim-daily-v1',{}); let L=D.list;
   if(!L){ L=(D.people||[]).map(p=>Object.assign({on:true},p)); if(D.rebbe) L.push({name:'הרבי',d:11,m:'nisan',y:5662,on:true}); if(D.rebbetzin) L.push({name:'הרבנית',d:25,m:'adar',y:5661,on:true}); }
-  const t=tehToday(), dd=t.date||new Date(); const p=new Intl.DateTimeFormat('en-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric'}).formatToParts(dd);
+  const dd=personalDate(hd)||tehToday().date||new Date(); const p=new Intl.DateTimeFormat('en-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric'}).formatToParts(dd);
   const cy=+p.find(x=>x.type==='year').value, men=p.find(x=>x.type==='month').value, cd=+p.find(x=>x.type==='day').value;
   const ORD={tishri:1,heshvan:2,kislev:3,tevet:4,shevat:5,adar1:6,adar:7,adar2:7,nisan:8,iyar:9,sivan:10,tamuz:11,av:12,elul:13};
   const EN={Tishri:'tishri',Heshvan:'heshvan',Kislev:'kislev',Tevet:'tevet',Shevat:'shevat','Adar I':'adar1',Adar:'adar','Adar II':'adar2',Nisan:'nisan',Iyar:'iyar',Sivan:'sivan',Tamuz:'tamuz',Av:'av',Elul:'elul'};

@@ -339,8 +339,8 @@ function partTehillim(hd,wk){
   if(t.day!==hd)t={day:hd,short:false,range:''};
   const blocks=[{cls:'head',html:'<h3>תהילים ליום '+gq(t.day)+'</h3><small>מזמורים '+t.range+'</small>',w:2,mark:'תהילים'}];
   const days=[t.day].concat(t.short?[30]:[]);
-  const isToday=wk===CURWK&&hd===T.day;
-  const chapters=isToday&&Q.get('personal')!=='separate'?personalKapitels():[];
+  const isToday=wk===CURWK&&(hd===T.day||!!personalDate(hd));
+  const chapters=isToday&&Q.get('personal')!=='separate'?personalKapitels(hd):[];
   blocks.push(...personalTehillimBlocks(chapters.filter(o=>o.pos==='before')));
   days.forEach(d=>{ let a=DIV[d-1][0], v0=DIV[d-1][1], b=DIV[d][0], v1=DIV[d][1]; let c1=v1===1?b-1:b;
     for(let c=a;c<=c1;c++){ const vs=TEH[c-1]; let s=0,e=vs.length; if(c===119){ if(v0>1) s=v0-1; if(v1>1) e=v1-1; }
@@ -374,7 +374,7 @@ function loadUnit(full){ const [id,wk]=splitWk(full); const a=id.split(':');
   }
   if(a[0]==='teh') return Promise.resolve(partTehillim(+a[1],wk));
   if(a[0]==='tehp'){
-    const chapters=personalKapitels(), blocks=personalTehillimBlocks(chapters);
+    const chapters=personalKapitels(+a[1]), blocks=personalTehillimBlocks(chapters);
     if(!blocks.length)return Promise.reject(new Error('לא הוגדרו פרקים אישיים'));
     return Promise.resolve({title:'תהילים – פרקים אישיים',blocks});
   }

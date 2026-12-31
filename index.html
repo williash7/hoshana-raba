@@ -642,10 +642,11 @@ function queuePlanIds(ids,front=false){
   if(VIEW==='plan')renderView();
   else toast('נוסף למסלול האישי');
 }
-function personalPlanLesson(){
-  const chapters=personalKapitels();
+// goes with the Tehillim of the same day: it does not change at sunset, when the Hebrew date does
+function personalPlanLesson(day=tehFor(today).day){
+  const chapters=personalKapitels(day);
   if(!chapters.length)return null;
-  const id='tehp:'+T.day, w=personalWords()||300, f=unitFrac(id);
+  const id='tehp:'+day, w=personalWords()||300, f=unitFrac(id);
   return {id,name:'תהילים – פרקים אישיים',g:6,w,f,rem:Math.max(1,w*(1-f)),dt:today};
 }
 function planUnits(){
@@ -656,6 +657,7 @@ function planUnits(){
   for(const id of P.sel){
     if(present.has(id))continue;
     if(id==='korb'){all.unshift(KORB());continue;}
+    if(/^tehp:\d+$/.test(id)){const l=personalPlanLesson(+id.split(':')[1]);if(l)all.push(l);continue;}
     const [,wk]=splitWk(id);
     if(!weeks.has(wk))weeks.set(wk,weekUnits(wk,wk===CURWK,true));
     const unit=weeks.get(wk).find(u=>u.id===id);
@@ -1048,7 +1050,7 @@ function start(L){ const m=modeOf(); let sel=L.rows.filter(r=>!r.below); if(m===
   const ids=expandIds(sel.map(r=>{ const x=r.partial&&m!=='free'?(r.u.f+(1-r.u.f)*r.w/r.u.rem):1; return r.u.id+(r.u.chasEnd?'~e'+r.u.chasEnd(x).toFixed(4):r.partial&&m!=='free'?'~e'+x.toFixed(4):''); }));
   const reader=readerFor(ids.concat(suggested)); lsSet('route-order-v1',{day:isoDate(today),ids:L.ids});
   if(reader==='session.html') suggested=suggested.filter(id=>!rest.some(x=>planBase(x)===id)); else rest=[];
-  location.href=reader+'?u='+ids.join(',')+personalPlanQuery(ids.concat(suggested))+'&min='+(m==='free'?Math.max(1,Math.ceil(mm(tot)))+'&free=1':availMin())+(P.until&&m==='until'?'&until='+P.until:'')+(rest.length?'&auto='+rest.join(','):'')+(suggested.length?'&more='+suggested.join(','):''); }
+  location.href=reader+'?u='+ids.join(',')+personalPlanQuery(ids.concat(suggested,rest))+'&min='+(m==='free'?Math.max(1,Math.ceil(mm(tot)))+'&free=1':availMin())+(P.until&&m==='until'?'&until='+P.until:'')+(rest.length?'&auto='+rest.join(','):'')+(suggested.length?'&more='+suggested.join(','):''); }
 
 /* ===== LEARN: one card per subject ===== */
 const SUBJ={tehillim:'teh',chumash:'chu',tanya:'tan',chas:'chas',shnayim:'shm'};
