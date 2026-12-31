@@ -454,8 +454,8 @@ const SHACHARIT_MODE_KEY='shacharit-after-chatzot-v1';
 // setting: which Shacharit is offered after midday – 'full', 'late', or 'both' (chosen each day)
 function shacharitPref(){ const v=lsGet('shacharit-after-chatzot-pref-v1','both'); return v==='full'||v==='late'?v:'both'; }
 function setShacharitPref(v){ lsSet('shacharit-after-chatzot-pref-v1',v); lsSet(SHACHARIT_MODE_KEY,{}); }
-function tflShacharitMode(now){ const d=tflDate('shacharit',now), x=lsGet(SHACHARIT_MODE_KEY,{}); if(x.day===isoDate(d)&&x.mode) return x.mode==='late'?'late':'full'; return shacharitPref()==='late'?'late':'full'; }   // a choice made today wins, then the setting; the full prayer unless chosen otherwise
-function tflSetShacharitMode(mode,now){ const d=tflDate('shacharit',now); lsSet(SHACHARIT_MODE_KEY,{day:isoDate(d),mode:mode==='full'?'full':'late'}); }
+function tflShacharitMode(now){ const d=tflDate('shacharit',now), x=lsGet(SHACHARIT_MODE_KEY,{}); if(x.day===isoDate(d)&&x.mode&&(x.over||shacharitPref()==='both')) return x.mode==='late'?'late':'full'; return shacharitPref()==='late'?'late':'full'; }   // a choice made today wins, then the setting; the full prayer unless chosen otherwise
+function tflSetShacharitMode(mode,now){ const d=tflDate('shacharit',now); lsSet(SHACHARIT_MODE_KEY,{day:isoDate(d),mode:mode==='full'?'full':'late',over:true}); }
 function isFast(d){ const x=hInfo(d), wd=x.wd; const leap=hebOf(addDays(d,0)).men.startsWith('Adar ');
   if(x.m===1&&((x.d===3&&wd!==6)||(x.d===4&&wd===0))) return 'גדליה';
   if(x.m===4&&x.d===10) return 'עשרה בטבת';
