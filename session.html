@@ -59,6 +59,10 @@ button:focus-visible,a:focus-visible{outline:calc(2px*var(--k)) solid var(--gold
 .ordRow .hnd{touch-action:none;cursor:grab;color:var(--muted);font-size:22px}
 .ordFoot{position:sticky;bottom:calc(-24px*var(--k));display:flex;gap:8px;padding:10px 0 calc(14px*var(--k));background:var(--night)}
 .ordFoot button{flex:1;min-height:48px;border:1px solid var(--rule);border-radius:12px;background:transparent;color:var(--ink);font-weight:700}.ordFoot button:first-child{flex:2;background:var(--gold);border-color:var(--gold);color:var(--night)}.ordFoot button:disabled{opacity:.45}
+.timeSet{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-4px 0 6px;font-size:calc(14.5px*var(--k))}.timeSet small{color:var(--muted);font-size:calc(13px*var(--k))}
+.timeSet label{flex:1;display:flex;align-items:center;gap:8px;white-space:nowrap}.timeSet input{flex:1;min-width:0;width:80px;height:46px;border:1px solid var(--rule);border-radius:12px;background:var(--night2);color:var(--ink);font:inherit;font-size:18px;font-weight:700;text-align:center;direction:ltr}
+.timeQ{display:flex;gap:6px;width:100%}.timeQ button{flex:1;min-height:40px;border:1px solid var(--rule);border-radius:10px;background:transparent;color:var(--ink)}
+.timeOk{min-width:84px;height:46px;border:0;border-radius:12px;background:var(--gold);color:var(--night);font-weight:700}
 .setL{font-weight:700;margin:12px 0 6px;font-size:calc(15px*var(--k))}.setL small{display:block;font-weight:400;color:var(--muted);font-size:calc(12.5px*var(--k))}
 .navSeg{display:flex;gap:8px;margin:0 0 12px}.navSeg button{flex:1;min-height:46px;border:1px solid var(--rule);border-radius:12px;background:var(--night);color:var(--ink);font-weight:600}.navSeg button.on{border:2px solid var(--gold);background:var(--reader-accent);color:var(--gold)}
 
@@ -285,10 +289,11 @@ if(Q.get('fromSeder')==='1') {
       .forEach(k=>wkSet('tfl:'+k+':'+tflDate(k).getDay(),1,true));
   }
 }
-const BUDGET=Math.max(1,+(Q.get('min')||10));
-const UNTIL=Q.get('until'), UNTILMS=UNTIL?(()=>{ const [h,m]=UNTIL.split(':').map(Number); const d=new Date(); d.setHours(h,m,0,0); return d.getTime(); })():null;
-const OPEN=Q.get('open')==='1' && !UNTIL;   // OPEN: no time at all – go from piece to piece as long as you like, and see how much you did
-const MINCHA=+(Q.get('mincha')||0), FREE=(Q.get('free')==='1'||OPEN) && !UNTIL;   // FREE: no time limit – show when you will finish
+let BUDGET=Math.max(1,+(Q.get('min')||10));
+const hourMs=t=>{ const [h,m]=t.split(':').map(Number); const d=new Date(); d.setHours(h,m,0,0); if(Date.now()-d.getTime()>12*36e5) d.setDate(d.getDate()+1); return d.getTime(); };
+let UNTIL=Q.get('until'), UNTILMS=UNTIL?hourMs(UNTIL):null;   // the time can be changed while reading (setTime)
+let OPEN=Q.get('open')==='1' && !UNTIL;   // OPEN: no time at all – go from piece to piece as long as you like, and see how much you did
+const MINCHA=+(Q.get('mincha')||0); let FREE=(Q.get('free')==='1'||OPEN) && !UNTIL;   // FREE: no time limit – show when you will finish
 const HOME=lsGet('home-v1',{});
 const DMN={chumash:'חומש',tanya:'תניא',hayomyom:'היום יום',rambam3:'רמב״ם ג׳ פרקים',rambam1:'רמב״ם פרק אחד',sm:'ספר המצוות',halacha:'הלכה יומית',mishna:'משנה',gemara:'גמרא יומית',rav:'שו״ע הרב'};
 const today=new Date(); today.setHours(12,0,0,0);
@@ -658,8 +663,16 @@ function replan(){ if(!ready||FREE||fit||!t0||TOTAL-curPos<3||Date.now()-planT<4
     note('בקצב הזה לא תספיק את הכל בזמן – <b>'+NAMES[c.p]+'</b> ירד מהתוכנית.',[['השאר בכל זאת',()=>{ DROP.delete(c.p); KEEP.add(c.p); setGoal(); update(); }],['בסדר',null]],15000); return; }
   const dr=live.filter(x=>DROP.has(x.p)).sort((a,b)=>a.a-b.a)[0];
   if(dr){ const extra=Math.max(0,dr.z-Math.max(dr.rsC,curPos))/wpm; if(need+extra<=avail-0.5){ DROP.delete(dr.p); setGoal(); planT=Date.now(); update(); note('בקצב הזה תספיק גם את <b>'+NAMES[dr.p]+'</b> – הוא חזר לתוכנית ✓',[['אישור',null]],10000); } return; }
-  const m=MORE.find(id=>!moreAsked.has(id)); if(m&&avail-need>=4){ moreAsked.add(m); planT=Date.now();
-    note('בקצב הזה יישארו לך כ־<b>'+Math.round(avail-need)+' דק׳</b>. להוסיף גם את <b>'+uName(m)+'</b>?',[['כן, הוסף',async()=>{ const p=curPos; UNITS.push({id:m,end:null,plan:null}); NAMES[m]=uName(m); await load(p); toast('נוסף לתוכנית ✓'); }],['לא, תודה',null]]); } }
+  void offerMore(); }
+// another lesson is offered only when all of it fits in the time that was set, after everything still open here
+const moreSize=new Map(); let offering=false;
+async function offerMore(){ if(offering||switching||extending) return; offering=true;
+  try{ for(const m of MORE){ if(moreAsked.has(m)||UNITS.some(u=>u.id===m)) continue; if(spareWords().words<4*wpm) return;
+      if(!moreSize.has(m)){ let n=Infinity; try{ const r=await loadUnit(m); n=r.blocks.reduce((a,b)=>a+Math.max(1,b.w),0)*(1-wkFrac(m)); }catch(e){} moreSize.set(m,n); }
+      const n=moreSize.get(m), left=spareWords().words; if(!(n>0)||n>left-wpm) continue;   // a minute to spare
+      moreAsked.add(m); planT=Date.now(); const endsAt=clockIn(readLeftMs()/6e4-(left-n)/wpm);
+      note('יישארו לך כ־<b>'+Math.round(left/wpm)+' דק׳</b> פנויות. להוסיף גם את <b>'+escH(uName(m))+'</b>? <br>כ־'+fmtMin(n/wpm)+' · תסיים ב־'+endsAt+', בתוך הזמן שקבעת',[['כן, הוסף',async()=>{ if(switching||extending) return; const cur=PB.find(x=>inPart(x,curPos)), off=cur?curPos-cur.a:0; UNITS.push({id:m,end:null,plan:null}); NAMES[m]=uName(m); keepUrl(); await load(()=>{ const x=cur&&PB.find(y=>y.p===cur.p); return x?x.a+off:curPos; },null,true); toast('נוסף לתוכנית ✓'); }],['לא, תודה',null]]); return; }
+  }finally{ offering=false; } }
 setInterval(replan,5000);
 // where you got to in each piece (you can jump between pieces – each keeps its place)
 const PP={}, CONF={}; let prevPos=0;
@@ -924,10 +937,47 @@ async function applyOrder(ids){
     const at=PB.findIndex(x=>inPart(x,curPos)), behind=at<0?[]:PB.slice(0,at).filter(x=>!x.err&&x.p!=='mincha'&&!isDonePart(x));
     if(behind.length) note('הסדר נשמר. לפני המקום שבו אתה עומד יש קטעים שעוד לא נאמרו: <b>'+behind.slice(0,3).map(x=>escH(NAMES[x.p])).join(' · ')+'</b>'+(behind.length>3?' ועוד '+(behind.length-3):''),[['לעבור אליהם',()=>jumpTo(behind[0].p)],['להמשיך מכאן',null]]); else toast('הסדר נשמר ✓');
   }finally{ switching=false; } }
+/* the time of this session, changed in the middle: 'free' – by the pieces, 'dur' – so many minutes from now, 'until' – up to an hour */
+async function setTime(mode,v){
+  if(switching||extending||!ready) return; switching=true; closeNav();
+  try{
+    curPos=posFromScroll(); reach(curPos); update();
+    OPEN=false; FREE=mode==='free'; UNTIL=mode==='until'?v:null; UNTILMS=UNTIL?hourMs(UNTIL):null;
+    if(mode==='dur'){ if(!t0) t0=Date.now(); BUDGET=v+(Date.now()-t0)/6e4; }
+    if(FREE){ fit=false; $('fitBtn').classList.remove('on'); }
+    showFit(); offered=false; planT=0; extendAt=Date.now()+3000; moreAsked=new Set(); DROP.clear(); KEEP.clear(); document.querySelectorAll('.offer').forEach(e=>e.remove());
+    // without a limit everything in the route is in: shortened lessons to their end, and what had been left out
+    if(FREE){ const cur=PB.find(x=>inPart(x,curPos)), off=cur?curPos-cur.a:0; let ch=false; const at=UNITS.findIndex(u=>cur&&u.id===cur.p);
+      UNITS.forEach(u=>{ if(u.end!=null&&u.end!==u.full){ u.end=u.full===1?null:u.full; u.plan=null; ch=true; } else if(u.end!=null&&u.full===1){ u.end=null; u.plan=null; ch=true; } });
+      while(AUTO.length){ const a=AUTO.shift(); if(UNITS.some(u=>u.id===a.id)||wkFrac(a.id)>=1) continue; const ix=routeIx(a.id); let j=UNITS.findIndex((u,i)=>i>at&&routeIx(u.id)>ix); if(j<0) j=UNITS.length; UNITS.splice(j,0,{id:a.id,end:a.end,plan:null,full:a.end??1}); NAMES[a.id]=uName(a.id); ch=true; }
+      if(ch) await load(()=>{ const x=cur&&PB.find(y=>y.p===cur.p); return x?x.a+off:TOTAL-1; },null,true); }
+    const q=location.search.slice(1).split('&').filter(x=>x&&!/^(min|free|open|until|auto)=/.test(x)); q.push('min='+(mode==='dur'?v:Math.max(1,Math.ceil(FREE?remW(curPos,true)/wpm:(UNTILMS-Date.now())/6e4)))); if(FREE) q.push('free=1'); if(UNTIL) q.push('until='+UNTIL); if(AUTO.length) q.push('auto='+AUTO.map(a=>a.id+(a.end!=null?'~e'+a.end:'')).join(','));
+    try{ history.replaceState(history.state,'','?'+q.join('&')); }catch(e){} keepUrl();
+    const pl=lsGet('plan-v1',null); if(pl){ pl.open=false; pl.pendU=false; pl.free=FREE; pl.until=UNTIL; if(mode==='dur') pl.min=v; lsSet('plan-v1',pl); }
+    setGoal(); if(fit) applyFit(); update();
+    const need=remW(curPos,true)/usualPace(), over=FREE?0:need-readLeftMs()/6e4;
+    toast(FREE?'לפי הקטעים · סיום בערך ב־'+endAt(need):(UNTIL?'עד '+UNTIL:'עוד '+fmtMin(v)+' מעכשיו')+(over>=1?' · חסרות כ־'+fmtMin(over):' · הכול נכנס ✓'));
+  }finally{ switching=false; } }
+const usualPace=()=>Math.max(20,Math.min(400,fit?getWpm():wpm));   // not the pace that was stretched to fit the time
+const timeMode=()=>FREE?'free':UNTIL?'until':'dur';
+let timeTab=null;
+function drawTime(box){
+  const cur=timeTab||timeMode(), h=document.createElement('div'), sg=document.createElement('div'), sub=document.createElement('div'), need=remW(curPos,true)/usualPace(); h.className='setL'; sg.className='navSeg'; sub.className='timeSet';
+  h.innerHTML='זמן<small>מה שנשאר במסלול: כ־'+fmtMin(need)+', עד '+endAt(need)+' בקצב הזה</small>';
+  [['free','לפי הקטעים'],['dur','משך זמן'],['until','עד שעה']].forEach(([m,t])=>{ const b=document.createElement('button'); b.type='button'; b.textContent=t; b.className=m===cur?'on':''; b.setAttribute('aria-pressed',String(m===cur)); b.onclick=()=>{ if(m==='free'){ timeTab=null; if(timeMode()!=='free'||OPEN) setTime('free'); else openNav('set'); } else { timeTab=m; openNav('set'); } }; sg.appendChild(b); });
+  box.append(h,sg);
+  if(cur==='free'){ sub.innerHTML='<small>בלי הגבלת זמן: כל הקטעים, עד הסוף</small>'; }
+  else { const dur=cur==='dur', left=timeMode()==='dur'?Math.max(5,Math.round(leftMs()/6e4)):Math.max(5,Math.ceil(need/5)*5), d=new Date(Date.now()+Math.max(5,need)*6e4); d.setMinutes(Math.ceil(d.getMinutes()/5)*5);
+    sub.innerHTML=(dur?'<div class="timeQ">'+[10,20,30,45,60,90].map(m=>'<button type="button" data-m="'+m+'">'+m+'</button>').join('')+'</div><label>דקות מעכשיו <input type="number" inputmode="numeric" min="1" max="600" value="'+left+'"></label>':'<label>עד השעה <input type="time" value="'+(UNTIL||String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'))+'"></label>')+'<button type="button" class="timeOk">אישור</button>';
+    const inp=sub.querySelector('input'); sub.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ inp.value=b.dataset.m; });
+    sub.querySelector('.timeOk').onclick=()=>{ const v=dur?Math.round(+inp.value):inp.value; if(dur?!(v>=1&&v<=600):!/^\d\d:\d\d$/.test(v)){ toast(dur?'צריך לכתוב מספר דקות':'צריך לבחור שעה'); return; } if(!dur&&hourMs(v)<=Date.now()){ toast('השעה '+v+' כבר עברה'); return; } timeTab=null; setTime(cur,v); }; }
+  box.appendChild(sub);
+}
 /* settings that matter while reading */
 function drawNavSet(){
   const box=$('navList'), row=(label,sub,opts,cur,fn)=>{ const h=document.createElement('div'); h.className='setL'; h.innerHTML=label+(sub?'<small>'+sub+'</small>':''); const sg=document.createElement('div'); sg.className='navSeg'; sg.setAttribute('role','group'); sg.setAttribute('aria-label',label);
     opts.forEach(([v,t])=>{ const b=document.createElement('button'); b.type='button'; b.textContent=t; b.className=v===cur?'on':''; b.setAttribute('aria-pressed',String(v===cur)); b.onclick=()=>{ if(v!==cur) fn(v); }; sg.appendChild(b); }); box.append(h,sg); };
+  drawTime(box);
   if(PB.some(x=>/^(tp:[smv]_|tfl:(shacharit|mincha|maariv):)/.test(x.p))) row('איך מתפללים','קדיש, ברכו, קדושה וקריאת התורה',[[false,'ביחידות'],[true,'במניין']],isMinyan(),switchMinyan);
   if(tflCtx('shacharit').afterChatzot&&PB.some(x=>/^tp:s_/.test(x.p))) row('שחרית אחרי חצות','להיום בלבד. הקבוע נבחר בהגדרות במסך הבית',[['full','מלאה'],['late','נוסח אחרי חצות']],tflShacharitMode(),switchShacharit);
   row('גודל אותיות','',FSZ.map((z,i)=>[z,['קטן','רגיל','גדול','גדול מאוד'][i]]),FS,z=>{ setFs(z); openNav('set'); });
@@ -959,12 +1009,12 @@ async function changePrayer(apply,msg){
       const nx=PB.find(x=>later.includes(x.p)); return nx?nx.rsC:TOTAL-1; });
     if(fit) applyFit(); update(); toast(msg); if(was) setPlaying(true);
   }finally{ switching=false; } }
-function closeNav(){ $('nav').hidden=true; }
+function closeNav(){ $('nav').hidden=true; timeTab=null; }
 let maxPos=0;
 function applyFit(){ if(!ready) return; const lw=Math.max(1,remW(curPos)), lm=readLeftMs()/6e4; if(lm<=0.2) return; wpm=Math.max(20,Math.min(400,lw/lm)); $('spd').textContent=Math.round(wpm); }
 setInterval(()=>{ if(fit) applyFit(); },10000);
-$('fitBtn').onclick=()=>{ fit=!fit; $('fitBtn').classList.toggle('on',fit); if(fit){ applyFit(); toast('הקצב מותאם לסיום תוך '+BUDGET+' דק׳'); } else { setWpm(wpm); toast('קצב ידני'); } update(); };
-if(FREE) $('fitBtn').style.display='none';
+$('fitBtn').onclick=()=>{ fit=!fit; $('fitBtn').classList.toggle('on',fit); if(fit){ applyFit(); toast('הקצב מותאם לסיום תוך '+fmtMin(leftMs()/6e4)); } else { setWpm(wpm); toast('קצב ידני'); } update(); };
+const showFit=()=>{ $('fitBtn').style.display=FREE?'none':''; }; showFit();
 
 /* auto scroll */
 let playing=false,last=0,accY=null,touching=false,wake=null;
@@ -1105,7 +1155,7 @@ function miniTxt(p,need,curP){ srcButton(curP); const fin=TOTAL-p<3, cp=curP?con
 // when you will finish at this pace; past the time you set – also by how much
 const endAt=need=>clockIn(need+(MINCHA&&!minchaDone?MINCHA:0));
 function endTxt(need){ const over=need-readLeftMs()/6e4; return over<1?'<span class="fit">סיום ב־<b>'+endAt(need)+'</b></span>':'<span class="nofit">סיום ב־<b>'+endAt(need)+'</b> · חריגה של '+fmtMin(over)+'</span>'; }
-function update(){ const lm=leftMs(); if(FREE){ $('clock').textContent='--:--'; $('clockLbl').textContent=t0?'למדת '+mmss(Date.now()-t0):'שעת סיום משוערת'; } else { $('clock').textContent=mmss(lm); $('clockLbl').textContent=UNTIL?(lm>=0?'נותרו עד '+UNTIL:'עברה השעה '+UNTIL):!t0?'השעון יתחיל בלחיצה על ▶':(lm>=0?'נותרו מתוך '+BUDGET+' דק׳':'עבר הזמן שהגדרת'); }
+function update(){ const lm=leftMs(); if(FREE){ $('clock').textContent='--:--'; $('clockLbl').textContent=t0?'למדת '+mmss(Date.now()-t0):'שעת סיום משוערת'; } else { $('clock').textContent=mmss(lm); $('clockLbl').textContent=UNTIL?(lm>=0?'נותרו עד '+UNTIL:'עברה השעה '+UNTIL):!t0?'השעון יתחיל בלחיצה על ▶':(lm>=0?'נותרו מתוך '+Math.round(BUDGET)+' דק׳':'עבר הזמן שהגדרת'); }
   if(!ready) return;
   updateLiveGoal();
   const p=curPos; checkStops(p);

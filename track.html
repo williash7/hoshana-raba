@@ -248,8 +248,10 @@ function replan(){ if(FREE||!S.since||allFin()||Date.now()-planT<45000) return; 
     note('בקצב הזה לא תספיק את הכל בזמן – <b>'+INFO[it.id].name+'</b> ירד מהתוכנית.',[['השאר בכל זאת',()=>{ it.drop=false; it.keep=true; save(); render(); }],['בסדר',null]],15000); return; }
   const di=S.items.findIndex(it=>it.drop&&!it.st);
   if(di>=0){ if(need+itemLeft(S.items[di],di,k)<=avail-0.5){ S.items[di].drop=false; planT=Date.now(); save(); render(); note('בקצב הזה תספיק גם את <b>'+INFO[S.items[di].id].name+'</b> – הוא חזר לתוכנית ✓',[['אישור',null]],10000); } return; }
-  const m=MORE.find(id=>!moreAsked.has(id)&&!S.items.some(it=>it.id===id)); if(m&&avail-need>=4){ moreAsked.add(m); planT=Date.now(); const I=info(m);
-    note('בקצב הזה יישארו לך כ־<b>'+Math.round(avail-need)+' דק׳</b>. להוסיף גם את <b>'+I.name+(I.tag?' ('+I.tag+')':'')+'</b>?',[['כן, הוסף',()=>{ INFO[m]=I; S.items.push({id:m,plan:null,end:null,f0:wkFrac(m),f:null,ms:0,st:''}); save(); render(); }],['לא, תודה',null]]); } }
+  // only a lesson that fits, all of it, in the time that was set
+  const fits=id=>{ try{ const I=info(id), n=estimate(I,wkFrac(id),1)*k; return n>0&&n<=avail-need-1; }catch(e){ return false; } };
+  const m=avail-need>=4&&MORE.find(id=>!moreAsked.has(id)&&!S.items.some(it=>it.id===id)&&fits(id)); if(m){ moreAsked.add(m); planT=Date.now(); const I=info(m);
+    note('בקצב הזה יישארו לך כ־<b>'+Math.round(avail-need)+' דק׳</b>. להוסיף גם את <b>'+I.name+(I.tag?' ('+I.tag+')':'')+'</b>? <br>כ־'+fmtMin(estimate(I,wkFrac(m),1)*k)+', בתוך הזמן שקבעת',[['כן, הוסף',()=>{ INFO[m]=I; S.items.push({id:m,plan:null,end:null,f0:wkFrac(m),f:null,ms:0,st:''}); save(); render(); }],['לא, תודה',null]]); } }
 setInterval(replan,5000);
 let openAdding=false;
 function tick(){ const tot=totalMs(), left=leftNow(tot);
