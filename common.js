@@ -833,6 +833,7 @@ function tflPieceIds(kind){ const pre=kind[0]==='s'&&kind==='shacharit'?'s_':kin
 // the order of the pieces as changed in the middle of the reading – kept for that day
 const SESS_ORDER_KEY='session-order-v1';
 function sessOrder(){ const o=lsGet(SESS_ORDER_KEY,null); return o&&o.day===isoDate(new Date())&&Array.isArray(o.ids)?o.ids:[]; }
+function sessOff(){ const o=lsGet(SESS_ORDER_KEY,null); return o&&o.day===isoDate(new Date())&&Array.isArray(o.off)?o.off:[]; }   // pieces taken out for today
 // put the ids that have a place in "order" in that order, each in a slot one of them had; the others stay where they are
 function inOrder(ids,order,base){ const bs=base||(x=>x.split('~')[0]), at=x=>order.indexOf(bs(x)), known=ids.filter(x=>at(x)>=0).sort((a,b)=>at(a)-at(b)); let k=0; return ids.map(x=>at(x)>=0?known[k++]:x); }
 // how much was said, less the paragraphs marked as not said yet

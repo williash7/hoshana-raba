@@ -442,7 +442,7 @@ nav.tabs a.on{color:#2f78d0;background:#e8eff9}
   <a href="#pray" data-v="pray"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 18.5h18M6 18.5a6 6 0 0 1 12 0M12 4v3M4.9 8.9l2 2M19.1 8.9l-2 2"/></svg>תפילה</a>
   <a href="#progress" data-v="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/></svg>התקדמות</a>
 </nav>
-<script src="common.js?v=plan14"></script>
+<script src="common.js?v=plan15"></script>
 <script src="rambam-sync.js?v=1"></script>
 <script>
 RambamSync.followPairLink();
@@ -632,7 +632,7 @@ function defaultSel(all){ const ids=[]; const k=all.find(u=>u.korb);
 const isCustom=()=>P.selDay===isoDate(today)&&Array.isArray(P.sel);
 function curSel(all){ return isCustom()?P.sel.slice():defaultSel(all); }
 function setSel(ids){ const was=isCustom()?P.sel:[]; ids=[...new Set(ids)];
-  if(was.filter(x=>ids.includes(x)).join()!==ids.filter(x=>was.includes(x)).join()) lsSet(SESS_ORDER_KEY,null);   // a new order here replaces the one made while reading
+  if(was.filter(x=>ids.includes(x)).join()!==ids.filter(x=>was.includes(x)).join()) lsSet(SESS_ORDER_KEY,{day:isoDate(today),ids:[],off:sessOff()});   // a new order here replaces the one made while reading
   P.sel=ids; P.selDay=isoDate(today); savePlan(); }
 function resetSel(){ P.sel=null; P.selDay=null; savePlan(); }
 function addToPlan(ids,front){ const all=units(); const cur=curSel(all).filter(id=>!ids.includes(id)); setSel(front?ids.concat(cur):cur.concat(ids)); }
@@ -669,7 +669,10 @@ function planUnits(){
 const isPrayer=u=>!!u.korb||u.g===5;
 const planBase=id=>id.split('~')[0];
 function layout(){ const all=planUnits(), byId=new Map(all.map(u=>[u.id,u]));
-  const ids=curSel(all).filter(id=>byId.has(id)&&byId.get(id).f<1);
+  const off=sessOff(), offIn=id=>{ const m=off.length&&/^tfl:(\w+):\d+$/.exec(id); return m?tflPieceIds(m[1]).filter(x=>off.includes(x)):[]; };
+  // pieces taken out for today: when all the others were said, the prayer is finished
+  const ids=curSel(all).filter(id=>byId.has(id)&&byId.get(id).f<1).filter(id=>{ const o=offIn(id); return !o.length||tflPieceIds(id.split(':')[1]).some(x=>!o.includes(x)&&tpFrac(x)<1); });
+  ids.forEach(id=>{ const o=offIn(id); if(o.length){ const u=byId.get(id); byId.set(id,Object.assign({},u,{rem:Math.max(1,u.rem-o.reduce((a,x)=>a+(ids.includes(x)?0:tpW(x.split(':')[1])*(1-tpFrac(x))),0))})); } });
   // a piece of the prayer that has its own step (e.g. Rabbenu Tam) is not counted again in the whole prayer
   ids.forEach(id=>{ const m=/^tfl:(\w+):/.exec(id); if(!m) return; const u=byId.get(id), own=tflPieceIds(m[1]).filter(x=>ids.includes(x)||(ids.includes('korb')&&/^tp:m_korb:/.test(x)));
     if(own.length) byId.set(id,Object.assign({},u,{rem:Math.max(1,u.rem-own.reduce((a,x)=>a+((byId.get(x)||{}).rem||0),0))})); });
@@ -692,7 +695,7 @@ function readerFor(ids){
 }
 function personalPlanQuery(ids){return ids.some(id=>id.startsWith('tehp:'))?'&personal=separate':'';}
 // a whole prayer opens as its pieces (Korbanos once, if already in the plan)
-function expandIds(ids){ const out=[]; ids.forEach(x=>{ const m=/^tfl:(\w+):\d+(~.*)?$/.exec(x); if(m&&!PR()){ try{ tflPrepWhole(m[1]); tflOpenIds(m[1],ids.includes('korb')).forEach(id=>{ if(!out.includes(id)&&(id===planBase(x)||!ids.some(y=>planBase(y)===id))) out.push(id); }); return; }catch(e){} } out.push(x); }); return inOrder(out,sessOrder()); }
+function expandIds(ids){ const out=[]; ids.forEach(x=>{ const m=/^tfl:(\w+):\d+(~.*)?$/.exec(x); if(m&&!PR()){ try{ tflPrepWhole(m[1]); const all=tflOpenIds(m[1],ids.includes('korb')), off=sessOff(), some=all.filter(id=>!off.includes(id)); (some.length?some:all).forEach(id=>{ if(!out.includes(id)&&(id===planBase(x)||!ids.some(y=>planBase(y)===id))) out.push(id); }); return; }catch(e){} } out.push(x); }); return inOrder(out,sessOrder()); }
 function openOne(u){ if(u.said) wkSet(u.id,0,true); const reader=readerFor([u.id]); location.href=reader+'?u='+expandIds([u.id+(u.chasEnd?'~e'+u.chasEnd(1).toFixed(4):'')]).join(',')+'&min='+Math.max(1,Math.ceil(mm(u.rem||u.w||600)))+'&free=1'; }
 function markDone(u){ if(u.korb){ setProgress('korbanot',isoDate(today),1); } else if(u.chasEnd)wkSet(u.id,u.chasEnd(1),true);else markLessonLearned(u.id); dirty(); renderView(); toast('סומן ✓ '+u.name); }
 function rowMenu(u,L){ const ids=L.rows.map(r=>r.u.id), i=ids.indexOf(u.id);
